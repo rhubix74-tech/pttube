@@ -296,13 +296,13 @@ async function mintBrowserPoToken(videoId) {
 
 async function streams(id){
   let last, browserPoError = '';
-  // Prefer a video-bound Web PO token generated in the user's actual browser runtime.
+  // Prefer a video-bound MWEB GVS PO token generated in the user's browser runtime.
   try {
     msg('Preparing browser attestation for direct playback…');
     const pot = await mintBrowserPoToken(id);
     const response = await fetch(api('streams'), {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ id, pot, ua: navigator.userAgent }),
+      body: JSON.stringify({ id, pot }),
       credentials: 'same-origin', cache: 'no-store'
     });
     const d = await response.json();
@@ -312,13 +312,13 @@ async function streams(id){
   } catch(e) {
     last = e;
     browserPoError = conciseError(e);
-    console.warn('[PTTube] Browser Web PO extraction failed:', browserPoError);
+    console.warn('[PTTube] Browser MWEB GVS PO extraction failed:', browserPoError);
   }
   for(let t=0;t<2;t++){
     try{const d=await jget(api('streams',{id}),20000);const f=u=>/^https?:/.test(u)?u:base()+u;
       return{...d,video:(d.video||[]).map(x=>({...x,url:f(x.url)})),audio:d.audio&&f(d.audio)}}catch(e){last=e;if(/401|token/i.test(e.message||''))break;await new Promise(r=>setTimeout(r,400))}
   }
-  if(!S.fallback) throw new Error((browserPoError ? 'Browser attestation / WEB PO failed: ' + browserPoError + ' | ' : '') + conciseError(last));
+  if(!S.fallback) throw new Error((browserPoError ? 'Browser attestation / MWEB GVS PO failed: ' + browserPoError + ' | ' : '') + conciseError(last));
   if(S.fallback&&S.custom){try{
     const d=await jget(S.custom.replace('{url}',encodeURIComponent('https://www.youtube.com/watch?v='+id)).replace('{id}',id),20000);
     const u=d.url||d.link||d.download;if(u)return{title:d.title||'',author:d.author||'',video:[{url:u,h:720}],audio:u}}catch(e){}}
@@ -402,31 +402,35 @@ async function runBrowserDiagnostics() {
     lines.push(diagLine('Worker /api/streams', 'FETCH FAILED — ' + conciseError(e)));
   }
 
-  // Test 3: exercise the new browser-side BotGuard -> Worker WEB_PO extraction path.
+  // Test 3: exercise browser BotGuard -> MWEB player -> GVS PO media URL path.
   try {
-    status.textContent = 'Testing browser BotGuard attestation and WEB PO extraction…';
+    status.textContent = 'Testing browser BotGuard attestation and MWEB GVS PO extraction…';
     const pot = await mintBrowserPoToken('HwAPLk_sQ3w');
-    lines.push(diagLine('Browser BotGuard Web PO', 'SUCCESS — a video-bound token was minted (token omitted)'));
+    lines.push(diagLine('Browser BotGuard MWEB GVS PO', 'SUCCESS — a video-bound GVS token was minted (token omitted)'));
     const r = await fetch(api('streams'), {
       method: 'POST', cache: 'no-store', credentials: 'same-origin',
       headers: { 'content-type': 'application/json', 'accept': 'application/json' },
-      body: JSON.stringify({ id: 'HwAPLk_sQ3w', pot, ua: navigator.userAgent })
+      body: JSON.stringify({ id: 'HwAPLk_sQ3w', pot })
     });
     const raw = await r.text();
     let data = null;
     try { data = JSON.parse(raw); } catch {}
     if (!r.ok) {
-      lines.push(diagLine('Worker WEB_PO extraction', 'HTTP ' + r.status + ' — ' + ((data && data.error) || raw.slice(0, 300))));
+      lines.push(diagLine('Worker MWEB_GVS_PO extraction', 'HTTP ' + r.status + ' — ' + ((data && data.error) || raw.slice(0, 300))));
     } else {
       const n = Array.isArray(data && data.video) ? data.video.length : 0;
-      lines.push(diagLine('Worker WEB_PO extraction', 'HTTP ' + r.status + ' — video formats: ' + n + ', audio: ' + !!(data && data.audio)));
+      const fd = data && data.formatDiagnostics || {};
+      lines.push(diagLine('Worker MWEB_GVS_PO extraction', 'HTTP ' + r.status +
+        ' — muxed video: ' + n + ', adaptive audio: ' + (fd.adaptiveAudio ?? 'n/a') +
+        ', adaptive video-only: ' + (fd.adaptiveVideoOnly ?? 'n/a') +
+        ', SABR-only: ' + !!fd.sabrOnly + ', audio URL: ' + !!(data && data.audio)));
     }
   } catch (e) {
-    lines.push(diagLine('Browser BotGuard / WEB_PO', 'FAILED — ' + conciseError(e)));
+    lines.push(diagLine('Browser BotGuard / MWEB GVS PO', 'FAILED — ' + conciseError(e)));
   }
 
-  // Test 4: determine whether this browser can read YouTube's public WEB player endpoint.
-  // This is only a connectivity/CORS probe; it does not attempt to mint tokens or bypass checks.
+  // Test 4: legacy WEB CORS comparison only; MWEB extraction does not depend on this browser fetch.
+  // A browser CORS failure here is expected and is not evidence that MWEB extraction failed.
   try {
     const r = await fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
       method: 'POST',
@@ -442,10 +446,10 @@ async function runBrowserDiagnostics() {
     let data = null;
     try { data = JSON.parse(raw); } catch {}
     const ps = data && data.playabilityStatus;
-    lines.push(diagLine('Browser → YouTube WEB player', 'HTTP ' + r.status +
+    lines.push(diagLine('Browser → YouTube WEB player (CORS comparison only)', 'HTTP ' + r.status +
       (ps ? ' — playability=' + (ps.status || 'unknown') + (ps.reason ? ', reason=' + ps.reason : '') : ' — response was not a recognized player JSON')));
   } catch (e) {
-    lines.push(diagLine('Browser → YouTube WEB player', 'BROWSER FETCH FAILED — ' + conciseError(e) +
+    lines.push(diagLine('Browser → YouTube WEB player (CORS comparison only)', 'BROWSER FETCH FAILED — ' + conciseError(e) +
       ' (often CORS/preflight or network policy; this does not prove the video is unavailable)'));
   }
 
