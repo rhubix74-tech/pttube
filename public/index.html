@@ -78,6 +78,7 @@ dialog small{color:var(--mu);display:block;margin-top:3px}
 dialog .chk{display:flex;gap:8px;align-items:center;font-weight:400;margin:8px 0}
 dialog .chk input{width:auto}
 textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
+#diagreport{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .spin{text-align:center;padding:30px;color:var(--mu)}
 </style>
 </head>
@@ -107,6 +108,12 @@ textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
         </div>
       </div>
       <div id="msg"></div>
+      <div id="diagtools" style="padding:0 16px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
+        <button id="bdiag" type="button">Run browser diagnostics</button>
+        <button id="bcopydiag" type="button" disabled>Copy report</button>
+        <span id="diagstatus" style="font-size:12px;color:var(--mu);align-self:center">No diagnostic has been run.</span>
+        <textarea id="diagreport" readonly aria-label="Diagnostic report" style="display:none;flex-basis:100%;min-height:150px"></textarea>
+      </div>
     </div>
     <h3 id="gt">Search to begin</h3>
     <div id="grid"><div class="empty" style="grid-column:1/-1">Nothing is loaded yet. Search above, or paste a YouTube link. Requests go to your own PTTube server (see Settings).</div></div>
@@ -216,6 +223,120 @@ async function streams(id){
     return{title:d.title,author:d.author,dur:d.lengthSeconds,video:v,audio:a[0]&&a[0].url}})}
 }
 
+/* ---------- browser diagnostics (no credentials or cookies collected) ---------- */
+function diagLine(name, value) {
+  return name + ': ' + String(value ?? 'unknown').replace(/\s+/g, ' ').slice(0, 500);
+}
+async function runBrowserDiagnostics() {
+  const button = $('#bdiag');
+  const copyButton = $('#bcopydiag');
+  const reportBox = $('#diagreport');
+  const status = $('#diagstatus');
+  button.disabled = true;
+  copyButton.disabled = true;
+  reportBox.style.display = 'block';
+  status.textContent = 'Running tests…';
+  const lines = [
+    'PTTube browser diagnostics',
+    'Time: ' + new Date().toISOString(),
+    'Page origin: ' + location.origin,
+    'Browser: ' + navigator.userAgent,
+    'Test video: HwAPLk_sQ3w',
+    'Credentials: omitted; no cookies or access tokens are included in this report.',
+    ''
+  ];
+
+  // Test 1: same-origin Worker reachability.
+  try {
+    const r = await fetch(base() + '/api/ping', { cache: 'no-store', credentials: 'omit' });
+    const body = await r.text();
+    lines.push(diagLine('Worker /api/ping', 'HTTP ' + r.status + ' — ' + body.slice(0, 160)));
+  } catch (e) {
+    lines.push(diagLine('Worker /api/ping', 'FETCH FAILED — ' + conciseError(e)));
+  }
+
+  // Test 2: current Worker extraction endpoint.
+  try {
+    const r = await fetch(api('streams', { id: 'HwAPLk_sQ3w' }), {
+      cache: 'no-store', credentials: 'omit', headers: { 'accept': 'application/json' }
+    });
+    const raw = await r.text();
+    let data = null;
+    try { data = JSON.parse(raw); } catch {}
+    if (!r.ok) {
+      lines.push(diagLine('Worker /api/streams', 'HTTP ' + r.status + ' — ' + ((data && data.error) || raw.slice(0, 300))));
+    } else {
+      const videoCount = Array.isArray(data && data.video) ? data.video.length : 0;
+      lines.push(diagLine('Worker /api/streams', 'HTTP ' + r.status + ' — video formats: ' + videoCount + ', audio: ' + !!(data && data.audio)));
+      if (videoCount) {
+        const candidate = data.video.find(x => x && x.url);
+        if (candidate) {
+          try {
+            const mr = await fetch(candidate.url, {
+              method: 'GET', headers: { 'range': 'bytes=0-0' }, credentials: 'omit'
+            });
+            lines.push(diagLine('Worker media proxy range test', 'HTTP ' + mr.status +
+              ', type=' + (mr.headers.get('content-type') || 'n/a') +
+              ', content-range=' + (mr.headers.get('content-range') || 'n/a')));
+            await mr.body?.cancel();
+          } catch (e) {
+            lines.push(diagLine('Worker media proxy range test', 'FETCH FAILED — ' + conciseError(e)));
+          }
+        }
+      }
+    }
+  } catch (e) {
+    lines.push(diagLine('Worker /api/streams', 'FETCH FAILED — ' + conciseError(e)));
+  }
+
+  // Test 3: determine whether this browser can read YouTube's public WEB player endpoint.
+  // This is only a connectivity/CORS probe; it does not attempt to mint tokens or bypass checks.
+  try {
+    const r = await fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
+      method: 'POST',
+      mode: 'cors',
+      credentials: 'omit',
+      headers: { 'content-type': 'application/json', 'accept': 'application/json' },
+      body: JSON.stringify({
+        context: { client: { clientName: 'WEB', clientVersion: '2.20250310.01.00', hl: 'en', gl: 'US' } },
+        videoId: 'HwAPLk_sQ3w'
+      })
+    });
+    const raw = await r.text();
+    let data = null;
+    try { data = JSON.parse(raw); } catch {}
+    const ps = data && data.playabilityStatus;
+    lines.push(diagLine('Browser → YouTube WEB player', 'HTTP ' + r.status +
+      (ps ? ' — playability=' + (ps.status || 'unknown') + (ps.reason ? ', reason=' + ps.reason : '') : ' — response was not a recognized player JSON')));
+  } catch (e) {
+    lines.push(diagLine('Browser → YouTube WEB player', 'BROWSER FETCH FAILED — ' + conciseError(e) +
+      ' (often CORS/preflight or network policy; this does not prove the video is unavailable)'));
+  }
+
+  lines.push('');
+  lines.push('How to interpret:');
+  lines.push('- Worker ping succeeds but streams returns YouTube bot verification: the Cloudflare extraction request is being refused.');
+  lines.push('- Browser → YouTube fails with a CORS/preflight message: a normal webpage cannot read that endpoint directly.');
+  lines.push('- Streams returns formats but media proxy fails: investigate proxy range handling or the upstream media response.');
+  lines.push('- This report contains no stream URLs, cookies, PO tokens, or configured access-token values.');
+  reportBox.value = lines.join('\n');
+  status.textContent = 'Diagnostics complete. Copy the report and paste it into your ChatGPT reply.';
+  copyButton.disabled = false;
+  button.disabled = false;
+}
+$('#bdiag').addEventListener('click', runBrowserDiagnostics);
+$('#bcopydiag').addEventListener('click', async () => {
+  const value = $('#diagreport').value;
+  try {
+    await navigator.clipboard.writeText(value);
+    $('#diagstatus').textContent = 'Report copied. Paste it into your ChatGPT reply.';
+  } catch (e) {
+    $('#diagreport').focus();
+    $('#diagreport').select();
+    $('#diagstatus').textContent = 'Clipboard access was blocked. The report is selected; press Ctrl+C.';
+  }
+});
+
 /* ---------- classroom filter ---------- */
 function blocked(i){
   const e=S.edu;if(!e.on)return null;
@@ -259,13 +380,31 @@ function renderList(){
    :`<div class="empty">${{queue:'Queue is empty. Use + Queue on any result.',history:'Nothing watched yet.',favs:'Nothing saved yet.'}[tab]}</div>`;
 }
 const msg=t=>$('#msg').textContent=t||'';
+function conciseError(e) {
+  const s = String((e && e.message) || e || 'Unknown error').replace(/\s+/g, ' ').trim();
+  return s.length > 240 ? s.slice(0, 237) + '…' : s;
+}
+function playErrorMessage(e) {
+  if (e && e.name === 'NotAllowedError') return 'The browser blocked automatic playback. Press Play to start the direct stream.';
+  if (e && e.name === 'NotSupportedError') return 'The browser does not support this media stream or its format.';
+  if (e && e.name === 'AbortError') return 'Playback was interrupted before the stream started.';
+  return 'The browser could not start playback: ' + conciseError(e);
+}
 async function play(item,fromList){
   const pre=blocked(item);if(pre&&item.title){msg('Blocked: '+pre);$('#stage').classList.remove('hide');return}
   cur=item;msg('');$('#stage').classList.remove('hide');
   $('#t').textContent=item.title||'Loading…';$('#by').textContent=item.author||'';
   $('#art').src=thumb(item.id);document.title='PTTube';
-  let s;try{s=await streams(item.id)}catch(e){return embedPlay(item,e)}
-  stopEmbed();
+  let s;
+  try { s = await streams(item.id); }
+  catch (e) {
+    const v = $('#v');
+    v.pause(); v.removeAttribute('src'); v.load();
+    v.style.display = '';
+    $('#stage').classList.remove('music', 'playing');
+    msg('Direct-stream extraction failed: ' + conciseError(e));
+    return;
+  }
   item={...item,title:s.title||item.title,author:s.author||item.author,dur:s.dur||item.dur,thumb:thumb(item.id)};cur=item;
   const why=blocked(item);if(why){msg('Blocked by classroom filter: '+why);$('#v').removeAttribute('src');$('#t').textContent=item.title;return}
   $('#t').textContent=item.title;$('#by').textContent=item.author;document.title=item.title+' · PTTube';
@@ -274,38 +413,29 @@ async function play(item,fromList){
   if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:item.title,artist:item.author,artwork:[{src:thumb(item.id)}]});
     navigator.mediaSession.setActionHandler('nexttrack',next);navigator.mediaSession.setActionHandler('previoustrack',prev)}
 }
-/* Official YouTube player: used when every stream source is refused. Plays fine, but no download / music-only mode. */
-let embWin=null;
-function stopEmbed(){const f=$('#emb');if(f)f.remove();embWin=null;$('#v').style.display='';}
-function embedPlay(item,err){
-  if(S.edu.on&&!item.title){msg('Could not load this video, and the classroom filter cannot check it without its title.');return}
-  const v=$('#v');v.pause();v.removeAttribute('src');v.style.display='none';$('#stage').classList.remove('music');
-  const old=$('#emb');if(old)old.remove();
-  const f=document.createElement('iframe');f.id='emb';
-  f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0';
-  f.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';f.allowFullscreen=true;
-  f.src='https://www.youtube-nocookie.com/embed/'+item.id+'?autoplay=1&playsinline=1&rel=0&enablejsapi=1';
-  f.onload=()=>f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1}),'*');
-  $('#screen').appendChild(f);embWin=f.contentWindow;
-  item={...item,thumb:thumb(item.id)};cur=item;
-  $('#t').textContent=item.title||'YouTube player';
-  msg('Direct streams were refused ('+((err&&err.message)||err)+'), so this is playing in the official YouTube player. Downloads and music-only mode are unavailable for it.');
-  D.history=[item,...D.history.filter(h=>h.id!==item.id)].slice(0,60);saveD();renderList();
-}
-window.addEventListener('message',e=>{
-  if(!embWin||e.source!==embWin)return;
-  let d;try{d=JSON.parse(e.data)}catch{return}
-  if(d.event==='onStateChange'&&d.info===0||d.event==='infoDelivery'&&d.info&&d.info.playerState===0)next();
-});
 function load(){
   if(!cur||!cur._s)return;const s=cur._s,v=$('#v'),t=v.currentTime||0,keep=!!v.src;
   const music=S.mode==='music';
   let src;
-  if(music&&s.audio)src=s.audio;
-  else{const want=+S.q;const vs=[...s.video].sort((a,b)=>Math.abs(a.h-want)-Math.abs(b.h-want));src=vs[0]&&vs[0].url||s.audio}
-  if(!src){msg('No playable stream found.');return}
+  if (music) {
+    src = s.audio || '';
+  } else {
+    const want = +S.q;
+    const vs = (s.video || []).filter(x => x && x.url && Number(x.h) > 0 && x.hasVideo !== false);
+    vs.sort((a,b) => Math.abs(a.h-want)-Math.abs(b.h-want));
+    src = vs[0] ? vs[0].url : '';
+  }
+  if (!src) {
+    v.pause(); v.removeAttribute('src'); v.load();
+    msg(music ? 'No audio stream is available for this video.' : 'No video-capable stream is available. Audio-only streams are not used in video mode.');
+    return;
+  }
+  clearMediaWatchdog();
+  msg('Connecting to the direct media stream…');
   v.src=src;if(keep&&t)v.addEventListener('loadedmetadata',()=>v.currentTime=t,{once:true});
-  v.playbackRate=+$('#spd').value;v.play().catch(()=>{});
+  v.playbackRate=+$('#spd').value;
+  armMediaWatchdog('The stream URL was set, but the browser received no playable media data within 15 seconds. This usually means the Worker proxy or YouTube media URL is not delivering the stream.');
+  v.play().catch(e => {clearMediaWatchdog();msg(playErrorMessage(e))});
   $('#stage').classList.toggle('music',music);$('#bmode').textContent=music?'Switch to video':'Switch to music';
   $('#bfav').textContent=D.favs.some(f=>f.id===cur.id)?'Saved ✓':'Save';
 }
@@ -344,9 +474,32 @@ $('#bmp3').onclick=()=>dl('mp3');$('#bmp4').onclick=()=>dl('mp4');
 $('#bnext').onclick=next;$('#bprev').onclick=prev;
 $('#sleep').onchange=e=>{clearTimeout(sleepT);const m=+e.target.value;if(m)sleepT=setTimeout(()=>{$('#v').pause();msg('Sleep timer: paused.');e.target.value=0},m*60000)};
 const v=$('#v');
-v.onplay=()=>$('#stage').classList.add('playing');v.onpause=()=>$('#stage').classList.remove('playing');
-v.onended=()=>{if(!v.loop)next()};
-v.onerror=()=>{if(v.src)msg('This stream failed to play. Try switching quality or mode.')};
+let mediaWatchdog=null;
+function clearMediaWatchdog(){if(mediaWatchdog){clearTimeout(mediaWatchdog);mediaWatchdog=null}}
+function armMediaWatchdog(message){clearMediaWatchdog();mediaWatchdog=setTimeout(()=>{
+  if(v.src && v.readyState < HTMLMediaElement.HAVE_CURRENT_DATA && !v.error){
+    msg(message);
+  }
+},15000)}
+v.onplay=()=>{$('#stage').classList.add('playing');clearMediaWatchdog()};
+v.onplaying=()=>{clearMediaWatchdog();msg('')};
+v.onloadeddata=()=>{clearMediaWatchdog();msg('')};
+v.onpause=()=>$('#stage').classList.remove('playing');
+v.onended=()=>{clearMediaWatchdog();if(!v.loop)next()};
+v.onloadstart=()=>{msg('Connecting to the direct media stream…');armMediaWatchdog('The stream URL was accepted, but no media data arrived within 15 seconds. Check the Worker proxy response and browser Network tab.')};
+v.onwaiting=()=>armMediaWatchdog('Playback is waiting for media data. The upstream stream may be stalled or refusing the request. Check the Worker proxy response in the Network tab.');
+v.onstalled=()=>armMediaWatchdog('The media request has stalled and no playable data has arrived. Check the Worker proxy response in the Network tab.');
+v.onerror=()=>{
+  clearMediaWatchdog();
+  const code = v.error && v.error.code;
+  const details = {
+    1: 'MEDIA_ERR_ABORTED: playback was aborted.',
+    2: 'MEDIA_ERR_NETWORK: the browser encountered a network error while fetching the stream.',
+    3: 'MEDIA_ERR_DECODE: the stream was received but could not be decoded.',
+    4: 'MEDIA_ERR_SRC_NOT_SUPPORTED: the stream format or source is not supported.'
+  };
+  msg(details[code] || 'The browser reported an unknown media playback error.');
+};
 document.addEventListener('keydown',e=>{
   if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){return}
   if(e.key==='/'){e.preventDefault();$('#q').focus()}
