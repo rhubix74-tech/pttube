@@ -239,10 +239,11 @@ async function bgProxy(req) {
     if (!headers.has('origin')) headers.set('origin', 'https://www.youtube.com');
     if (!headers.has('referer')) headers.set('referer', 'https://www.youtube.com/');
   }
-  const init = { method, headers, redirect: 'follow' };
+  const init = { method, headers, redirect: 'manual' };
   if (method !== 'GET' && typeof p.body === 'string') init.body = p.body;
   try {
     const upstream = await fetch(p.url, init);
+    // Do not follow redirects: each destination would require a fresh allowlist decision.
     const body = await upstream.text();
     return json(200, {
       status: upstream.status,
@@ -254,7 +255,7 @@ async function bgProxy(req) {
   }
 }
 
-const allowedHost = (u) => { try { const h = new URL(u).hostname; return h.endsWith('.googlevideo.com'); } catch { return false; } };
+const allowedHost = (raw) => { try { const u = new URL(raw); return u.protocol === 'https:' && (u.hostname === 'googlevideo.com' || u.hostname.endsWith('.googlevideo.com')); } catch { return false; } };
 const safeName = (s) => (s || 'video').replace(/[\\/:*?"<>|]+/g, '').slice(0, 120).trim() || 'video';
 
 async function media(req, url, userAgent = ANDROID_UA, extra = {}) {
@@ -271,7 +272,18 @@ async function media(req, url, userAgent = ANDROID_UA, extra = {}) {
   if (range) h.range = range;
   if (ifRange) h['if-range'] = ifRange;
 
-  const up = await fetch(url, { method: req.method === 'HEAD' ? 'HEAD' : 'GET', headers: h });
+  if (!allowedHost(url)) return json(400, { error: 'host not allowed' });
+  // Follow a small number of redirects, validating every destination.
+  let target = url, up;
+  for (let i = 0; i <= 4; i++) {
+    up = await fetch(target, { method: req.method === 'HEAD' ? 'HEAD' : 'GET', headers: h, redirect: 'manual' });
+    if (![301, 302, 303, 307, 308].includes(up.status)) break;
+    const location = up.headers.get('location');
+    if (!location || i === 4) return json(502, { error: 'media redirect limit or missing location' });
+    const next = new URL(location, target).toString();
+    if (!allowedHost(next)) return json(502, { error: 'media redirect destination rejected' });
+    target = next;
+  }
   const out = new Headers(extra);
   for (const k of [
     'content-type', 'content-length', 'content-range', 'accept-ranges',
