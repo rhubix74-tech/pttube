@@ -12,7 +12,6 @@ const ANDROID = { clientName: 'ANDROID', clientVersion: '20.10.38', androidSdkVe
 const ANDROID_UA = 'com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip';
 const WEB = { clientName: 'WEB', clientVersion: '2.20250310.01.00', hl: 'en', gl: 'US' };
 const IT = 'https://www.youtube.com/youtubei/v1';
-const VERSION = '2026-12-01a'; // shown by /api/ping so you can confirm which worker.js is deployed
 
 async function innertube(endpoint, body, client, ua) {
   const r = await fetch(`${IT}/${endpoint}?prettyPrint=false`, {
@@ -47,15 +46,13 @@ async function search(q) {
 }
 
 const CLIENTS = [
-  [{ clientName: 'ANDROID_VR', clientVersion: '1.65.10', deviceMake: 'Oculus', deviceModel: 'Quest 3', androidSdkVersion: 32, osName: 'Android', osVersion: '12L', hl: 'en', gl: 'US' },
-   'com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip'],
   [{ clientName: 'ANDROID_VR', clientVersion: '1.60.19', deviceMake: 'Oculus', deviceModel: 'Quest 3', androidSdkVersion: 32, osName: 'Android', osVersion: '12L', hl: 'en', gl: 'US' },
    'com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip'],
   [ANDROID, ANDROID_UA],
   [{ clientName: 'IOS', clientVersion: '20.10.4', deviceMake: 'Apple', deviceModel: 'iPhone16,2', osName: 'iPhone', osVersion: '18.3.2.22D82', hl: 'en', gl: 'US' },
    'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)'],
   [{ clientName: 'TVHTML5_SIMPLY_EMBEDDED_PLAYER', clientVersion: '2.0', hl: 'en', gl: 'US' },
-   null],
+   'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version'],
 ];
 
 async function streams(id) {
@@ -73,7 +70,7 @@ async function streams(id) {
         .sort((x, y) => (y.mimeType.includes('mp4') - x.mimeType.includes('mp4')) || y.bitrate - x.bitrate);
       if (!muxed.length && !aud.length) throw new Error('no direct streams');
       return { title: vd.title, author: vd.author, dur: +vd.lengthSeconds || 0, video: muxed, audio: aud[0] && aud[0].url };
-    } catch (e) { errs.push(client.clientName + ' ' + client.clientVersion + ': ' + ((e && e.message) || e)); }
+    } catch (e) { errs.push(client.clientName + ': ' + ((e && e.message) || e)); }
   }
   throw new Error(errs.join(' | '));
 }
@@ -82,10 +79,7 @@ const allowedHost = (u) => { try { const h = new URL(u).hostname; return h.endsW
 const safeName = (s) => (s || 'video').replace(/[\\/:*?"<>|]+/g, '').slice(0, 120).trim() || 'video';
 
 async function media(req, url, extra = {}) {
-  // googlevideo URLs carry the issuing client in their c= parameter; send that client's user agent
-  const c = new URL(url).searchParams.get('c');
-  const hit = CLIENTS.find(([cl]) => cl.clientName === c);
-  const h = { 'user-agent': (hit && hit[1]) || ANDROID_UA };
+  const h = { 'user-agent': ANDROID_UA };
   const range = req.headers.get('range');
   if (range) h.range = range;
   const up = await fetch(url, { headers: h });
@@ -113,7 +107,7 @@ const handleObj = {
     if (!u.pathname.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });
     if (env.TOKEN && u.searchParams.get('k') !== env.TOKEN) return json(401, { error: 'bad or missing access token' });
     try {
-      if (u.pathname === '/api/ping') return json(200, { ok: true, v: VERSION });
+      if (u.pathname === '/api/ping') return json(200, { ok: true });
       if (u.pathname === '/api/search') return json(200, await search(u.searchParams.get('q') || ''));
       if (u.pathname === '/api/streams') {
         const s = await streams(u.searchParams.get('id'));
