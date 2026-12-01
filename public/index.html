@@ -159,10 +159,11 @@ textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF={theme:'cruiser',mode:'video',q:'720',
  piped:['https://pipedapi.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.private.coffee'],
- inv:['https://inv.nadeko.net','https://yewtu.be'],custom:'',server:'',token:'',fallback:false,
+ inv:['https://inv.nadeko.net','https://yewtu.be'],custom:'',server:'',token:'',fallback:true,
  edu:{on:false,shorts:false,only:false,block:'',allow:'',max:0,pin:''}};
 let S, D={queue:[],history:[],favs:[]};
 try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('pt_s')||'{}'));S.edu=Object.assign({},DEF.edu,S.edu)}catch(e){S=structuredClone(DEF)}
+if(window.PT_TOKEN&&!S.token)S.token=window.PT_TOKEN;
 try{D=Object.assign(D,JSON.parse(localStorage.getItem('pt_d')||'{}'))}catch(e){}
 const saveS=()=>{try{localStorage.setItem('pt_s',JSON.stringify(S))}catch(e){}};
 const saveD=()=>{try{localStorage.setItem('pt_d',JSON.stringify(D))}catch(e){}};
@@ -176,7 +177,7 @@ async function jget(url,ms=9000){
 }
 async function firstOk(list,fn){let err;for(const b of list){try{return await fn(b.replace(/\/+$/,''))}catch(e){err=e}}throw err||new Error('No servers configured')}
 const idFrom=s=>{s=s.trim();let m=s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);if(m)return m[1];return /^[\w-]{11}$/.test(s)?s:null};
-const DEFAULT_SERVER='https://pttube.rhubix74.workers.dev';
+const DEFAULT_SERVER=window.PT_SERVER||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin:'https://pttube.rhubix74.workers.dev');
 const base=()=>(S.server||DEFAULT_SERVER).replace(/\/+$/,'');
 const api=(p,o={})=>{const q=new URLSearchParams(o);if(S.token)q.set('k',S.token);return base()+'/api/'+p+'?'+q};
 const pub=l=>S.fallback?l:[];
@@ -192,8 +193,12 @@ async function search(q){
     return d.filter(i=>i.videoId).map(i=>({id:i.videoId,title:i.title,author:i.author,dur:i.lengthSeconds,thumb:thumb(i.videoId)}))})}
 }
 async function streams(id){
-  try{const d=await jget(api('streams',{id}),20000);const f=u=>/^https?:/.test(u)?u:base()+u;
-    return{...d,video:(d.video||[]).map(x=>({...x,url:f(x.url)})),audio:d.audio&&f(d.audio)}}catch(e){if(!S.fallback)throw e}
+  let last;
+  for(let t=0;t<3;t++){
+    try{const d=await jget(api('streams',{id}),20000);const f=u=>/^https?:/.test(u)?u:base()+u;
+      return{...d,video:(d.video||[]).map(x=>({...x,url:f(x.url)})),audio:d.audio&&f(d.audio)}}catch(e){last=e;if(/401|token/i.test(e.message||''))break;await new Promise(r=>setTimeout(r,400))}
+  }
+  if(!S.fallback)throw last;
   if(S.fallback&&S.custom){try{
     const d=await jget(S.custom.replace('{url}',encodeURIComponent('https://www.youtube.com/watch?v='+id)).replace('{id}',id),20000);
     const u=d.url||d.link||d.download;if(u)return{title:d.title||'',author:d.author||'',video:[{url:u,h:720}],audio:u}}catch(e){}}
@@ -259,7 +264,8 @@ async function play(item,fromList){
   cur=item;msg('');$('#stage').classList.remove('hide');
   $('#t').textContent=item.title||'Loading…';$('#by').textContent=item.author||'';
   $('#art').src=thumb(item.id);document.title='PTTube';
-  let s;try{s=await streams(item.id)}catch(e){msg('Could not load this video: '+(e.message||e)+'. Check the server address and token in Settings.');return}
+  let s;try{s=await streams(item.id)}catch(e){return embedPlay(item,e)}
+  stopEmbed();
   item={...item,title:s.title||item.title,author:s.author||item.author,dur:s.dur||item.dur,thumb:thumb(item.id)};cur=item;
   const why=blocked(item);if(why){msg('Blocked by classroom filter: '+why);$('#v').removeAttribute('src');$('#t').textContent=item.title;return}
   $('#t').textContent=item.title;$('#by').textContent=item.author;document.title=item.title+' · PTTube';
@@ -268,6 +274,29 @@ async function play(item,fromList){
   if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:item.title,artist:item.author,artwork:[{src:thumb(item.id)}]});
     navigator.mediaSession.setActionHandler('nexttrack',next);navigator.mediaSession.setActionHandler('previoustrack',prev)}
 }
+/* Official YouTube player: used when every stream source is refused. Plays fine, but no download / music-only mode. */
+let embWin=null;
+function stopEmbed(){const f=$('#emb');if(f)f.remove();embWin=null;$('#v').style.display='';}
+function embedPlay(item,err){
+  if(S.edu.on&&!item.title){msg('Could not load this video, and the classroom filter cannot check it without its title.');return}
+  const v=$('#v');v.pause();v.removeAttribute('src');v.style.display='none';$('#stage').classList.remove('music');
+  const old=$('#emb');if(old)old.remove();
+  const f=document.createElement('iframe');f.id='emb';
+  f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0';
+  f.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';f.allowFullscreen=true;
+  f.src='https://www.youtube-nocookie.com/embed/'+item.id+'?autoplay=1&playsinline=1&rel=0&enablejsapi=1';
+  f.onload=()=>f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1}),'*');
+  $('#screen').appendChild(f);embWin=f.contentWindow;
+  item={...item,thumb:thumb(item.id)};cur=item;
+  $('#t').textContent=item.title||'YouTube player';
+  msg('Direct streams were refused ('+((err&&err.message)||err)+'), so this is playing in the official YouTube player. Downloads and music-only mode are unavailable for it.');
+  D.history=[item,...D.history.filter(h=>h.id!==item.id)].slice(0,60);saveD();renderList();
+}
+window.addEventListener('message',e=>{
+  if(!embWin||e.source!==embWin)return;
+  let d;try{d=JSON.parse(e.data)}catch{return}
+  if(d.event==='onStateChange'&&d.info===0||d.event==='infoDelivery'&&d.info&&d.info.playerState===0)next();
+});
 function load(){
   if(!cur||!cur._s)return;const s=cur._s,v=$('#v'),t=v.currentTime||0,keep=!!v.src;
   const music=S.mode==='music';
@@ -305,7 +334,12 @@ $('#spd').onchange=e=>$('#v').playbackRate=+e.target.value;
 $('#qual').onchange=e=>{S.q=e.target.value;saveS();if(S.mode==='video')load()};
 $('#bloop').onclick=e=>{const v=$('#v');v.loop=!v.loop;e.target.classList.toggle('on',v.loop)};
 $('#bfav').onclick=()=>{if(!cur)return;const i=D.favs.findIndex(f=>f.id===cur.id);i>=0?D.favs.splice(i,1):D.favs.push({id:cur.id,title:cur.title,author:cur.author,dur:cur.dur,thumb:cur.thumb});saveD();renderList();$('#bfav').textContent=i>=0?'Save':'Saved ✓'};
-const dl=t=>{if(cur)location.href=api('download',{id:cur.id,type:t})};
+const dl=async t=>{if(!cur)return;const u=api('download',{id:cur.id,type:t});
+  msg('Preparing download…');
+  try{const r=await fetch(u,{method:'GET',headers:{range:'bytes=0-0'}});
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||r.status)}
+    msg('');location.href=u}
+  catch(e){msg('Download unavailable right now: YouTube refused the server ('+(e.message||e)+').')}};
 $('#bmp3').onclick=()=>dl('mp3');$('#bmp4').onclick=()=>dl('mp4');
 $('#bnext').onclick=next;$('#bprev').onclick=prev;
 $('#sleep').onchange=e=>{clearTimeout(sleepT);const m=+e.target.value;if(m)sleepT=setTimeout(()=>{$('#v').pause();msg('Sleep timer: paused.');e.target.value=0},m*60000)};
