@@ -199,13 +199,126 @@ async function search(q){
     const d=await jget(`${b}/api/v1/search?q=${encodeURIComponent(q)}&type=video`);
     return d.filter(i=>i.videoId).map(i=>({id:i.videoId,title:i.title,author:i.author,dur:i.lengthSeconds,thumb:thumb(i.videoId)}))})}
 }
+// Browser-side BotGuard / Web PO-token runtime.
+// The attestation VM executes in this browser tab; only its two Google API
+// exchanges are relayed through the same-origin, host-allow-listed Worker.
+const BG_REQUEST_KEY = 'O43z0dpjhgX20SCx4KAo';
+let bgRuntimePromise = null;
+let bgMinter = null;
+let bgMinterExpires = 0;
+
+async function bgFetch(input, init = {}) {
+  const req = input instanceof Request ? input : null;
+  const rawUrl = req ? req.url : String(input);
+  const method = String(init.method || (req && req.method) || 'GET').toUpperCase();
+  const sourceHeaders = new Headers(init.headers || (req && req.headers) || {});
+  let body = init.body;
+  if (body == null && req && method !== 'GET' && method !== 'HEAD') body = await req.clone().text();
+  const payload = {
+    url: rawUrl,
+    method,
+    headers: Object.fromEntries(sourceHeaders.entries()),
+    body: typeof body === 'string' ? body : ''
+  };
+  const response = await fetch(api('bg-proxy'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+    credentials: 'same-origin',
+    cache: 'no-store'
+  });
+  const relay = await response.json();
+  if (!response.ok || relay.error) throw new Error(relay.error || ('BotGuard relay HTTP ' + response.status));
+  return new Response(relay.body || '', {
+    status: relay.status || 200,
+    headers: relay.headers || { 'content-type': 'application/json' }
+  });
+}
+
+async function ensureBrowserPoMinter() {
+  if (bgMinter && Date.now() < bgMinterExpires) return bgMinter;
+  if (bgRuntimePromise) return bgRuntimePromise;
+  bgRuntimePromise = (async () => {
+    const [botguard, webpo, utils] = await Promise.all([
+      import('https://esm.sh/bgutils-js@4.0.3/botguard'),
+      import('https://esm.sh/bgutils-js@4.0.3/webpo'),
+      import('https://esm.sh/bgutils-js@4.0.3/utils')
+    ]);
+    const challenge = await botguard.getChallenge({
+      fetchFunction: bgFetch,
+      requestKey: BG_REQUEST_KEY
+    });
+    const interpreterJavascript = challenge.interpreterJavascript &&
+      challenge.interpreterJavascript.privateDoNotAccessOrElseSafeScriptWrappedValue;
+    if (!interpreterJavascript) throw new Error('BotGuard challenge did not include its interpreter script');
+
+    const scriptId = challenge.interpreterHash || 'pt-bg-interpreter';
+    if (!document.getElementById(scriptId)) {
+      const script = document.createElement('script');
+      script.type = 'text/javascript';
+      script.id = scriptId;
+      script.textContent = interpreterJavascript;
+      document.head.appendChild(script);
+    }
+
+    const botGuardClient = await botguard.BotGuardClient.create({
+      program: challenge.program,
+      globalName: challenge.globalName,
+      globalObject: window
+    });
+    const webPoSignalOutput = [];
+    const botguardResponse = await botGuardClient.snapshot({ webPoSignalOutput });
+    const integrityResponse = await bgFetch(utils.buildURL('GenerateIT', true), {
+      method: 'POST',
+      headers: utils.getHeaders(),
+      body: JSON.stringify([BG_REQUEST_KEY, botguardResponse])
+    });
+    if (!integrityResponse.ok) throw new Error('Google integrity service returned HTTP ' + integrityResponse.status);
+    const integrityJson = await integrityResponse.json();
+    const [integrityToken, estimatedTtlSecs, mintRefreshThreshold, websafeFallbackToken] = integrityJson;
+    if (!integrityToken) throw new Error('Google did not issue a Web integrity token');
+    const minter = await webpo.WebPoMinter.create({
+      integrityToken, estimatedTtlSecs, mintRefreshThreshold, websafeFallbackToken
+    }, webPoSignalOutput);
+    bgMinter = minter;
+    const ttl = Math.max(60, Math.min(Number(estimatedTtlSecs) || 3600, 3600));
+    bgMinterExpires = Date.now() + ttl * 1000 * 0.75;
+    return minter;
+  })();
+  try { return await bgRuntimePromise; }
+  finally { bgRuntimePromise = null; }
+}
+
+async function mintBrowserPoToken(videoId) {
+  const minter = await ensureBrowserPoMinter();
+  return minter.mintAsWebsafeString(videoId);
+}
+
 async function streams(id){
-  let last;
-  for(let t=0;t<3;t++){
+  let last, browserPoError = '';
+  // Prefer a video-bound Web PO token generated in the user's actual browser runtime.
+  try {
+    msg('Preparing browser attestation for direct playback…');
+    const pot = await mintBrowserPoToken(id);
+    const response = await fetch(api('streams'), {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id, pot, ua: navigator.userAgent }),
+      credentials: 'same-origin', cache: 'no-store'
+    });
+    const d = await response.json();
+    if (!response.ok) throw new Error((d && d.error) || ('HTTP ' + response.status));
+    const f=u=>/^https?:/.test(u)?u:base()+u;
+    return {...d,video:(d.video||[]).map(x=>({...x,url:f(x.url)})),audio:d.audio&&f(d.audio)};
+  } catch(e) {
+    last = e;
+    browserPoError = conciseError(e);
+    console.warn('[PTTube] Browser Web PO extraction failed:', browserPoError);
+  }
+  for(let t=0;t<2;t++){
     try{const d=await jget(api('streams',{id}),20000);const f=u=>/^https?:/.test(u)?u:base()+u;
       return{...d,video:(d.video||[]).map(x=>({...x,url:f(x.url)})),audio:d.audio&&f(d.audio)}}catch(e){last=e;if(/401|token/i.test(e.message||''))break;await new Promise(r=>setTimeout(r,400))}
   }
-  if(!S.fallback)throw last;
+  if(!S.fallback) throw new Error((browserPoError ? 'Browser attestation / WEB PO failed: ' + browserPoError + ' | ' : '') + conciseError(last));
   if(S.fallback&&S.custom){try{
     const d=await jget(S.custom.replace('{url}',encodeURIComponent('https://www.youtube.com/watch?v='+id)).replace('{id}',id),20000);
     const u=d.url||d.link||d.download;if(u)return{title:d.title||'',author:d.author||'',video:[{url:u,h:720}],audio:u}}catch(e){}}
@@ -289,7 +402,30 @@ async function runBrowserDiagnostics() {
     lines.push(diagLine('Worker /api/streams', 'FETCH FAILED — ' + conciseError(e)));
   }
 
-  // Test 3: determine whether this browser can read YouTube's public WEB player endpoint.
+  // Test 3: exercise the new browser-side BotGuard -> Worker WEB_PO extraction path.
+  try {
+    status.textContent = 'Testing browser BotGuard attestation and WEB PO extraction…';
+    const pot = await mintBrowserPoToken('HwAPLk_sQ3w');
+    lines.push(diagLine('Browser BotGuard Web PO', 'SUCCESS — a video-bound token was minted (token omitted)'));
+    const r = await fetch(api('streams'), {
+      method: 'POST', cache: 'no-store', credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', 'accept': 'application/json' },
+      body: JSON.stringify({ id: 'HwAPLk_sQ3w', pot, ua: navigator.userAgent })
+    });
+    const raw = await r.text();
+    let data = null;
+    try { data = JSON.parse(raw); } catch {}
+    if (!r.ok) {
+      lines.push(diagLine('Worker WEB_PO extraction', 'HTTP ' + r.status + ' — ' + ((data && data.error) || raw.slice(0, 300))));
+    } else {
+      const n = Array.isArray(data && data.video) ? data.video.length : 0;
+      lines.push(diagLine('Worker WEB_PO extraction', 'HTTP ' + r.status + ' — video formats: ' + n + ', audio: ' + !!(data && data.audio)));
+    }
+  } catch (e) {
+    lines.push(diagLine('Browser BotGuard / WEB_PO', 'FAILED — ' + conciseError(e)));
+  }
+
+  // Test 4: determine whether this browser can read YouTube's public WEB player endpoint.
   // This is only a connectivity/CORS probe; it does not attempt to mint tokens or bypass checks.
   try {
     const r = await fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
