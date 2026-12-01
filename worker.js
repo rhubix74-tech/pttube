@@ -12,20 +12,33 @@ const ANDROID = { clientName: 'ANDROID', clientVersion: '20.10.38', androidSdkVe
 const ANDROID_UA = 'com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip';
 const WEB = { clientName: 'WEB', clientVersion: '2.20261002.01.00', hl: 'en', gl: 'US', platform: 'DESKTOP', osName: 'Windows', osVersion: '10.0' };
 const IT = 'https://www.youtube.com/youtubei/v1';
+const MWEB_UA = 'Mozilla/5.0 (iPad; CPU OS 16_7_10 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1,gzip(gfe)';
+const MWEB = {
+  clientName: 'MWEB',
+  clientVersion: '2.20260909.04.00',
+  userAgent: MWEB_UA,
+  osName: 'iPad',
+  osVersion: '16_7_10',
+  platform: 'TABLET',
+  hl: 'en',
+  gl: 'US'
+};
+
 
 async function innertube(endpoint, body, client, ua) {
   const userAgent = ua || 'Mozilla/5.0';
-  const clientContext = client.clientName === 'WEB' ? { ...client, userAgent } : client;
+  const clientContext = (client.clientName === 'WEB' || client.clientName === 'MWEB')
+    ? { ...client, userAgent } : client;
   const headers = {
     'content-type': 'application/json',
     'user-agent': userAgent,
     'accept-language': 'en-US,en'
   };
-  if (client.clientName === 'WEB') {
-    headers['x-youtube-client-name'] = '1';
+  if (client.clientName === 'WEB' || client.clientName === 'MWEB') {
+    headers['x-youtube-client-name'] = client.clientName === 'MWEB' ? '2' : '1';
     headers['x-youtube-client-version'] = client.clientVersion;
-    headers.origin = 'https://www.youtube.com';
-    headers.referer = 'https://www.youtube.com/';
+    headers.origin = client.clientName === 'MWEB' ? 'https://m.youtube.com' : 'https://www.youtube.com';
+    headers.referer = client.clientName === 'MWEB' ? 'https://m.youtube.com/' : 'https://www.youtube.com/';
   }
   const r = await fetch(`${IT}/${endpoint}?prettyPrint=false`, {
     method: 'POST',
@@ -59,6 +72,7 @@ async function search(q) {
 }
 
 const CLIENTS = [
+  [MWEB, MWEB_UA],
   [{ clientName: 'ANDROID_VR', clientVersion: '1.60.19', deviceMake: 'Oculus', deviceModel: 'Quest 3', androidSdkVersion: 32, osName: 'Android', osVersion: '12L', hl: 'en', gl: 'US' },
    'com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip'],
   [ANDROID, ANDROID_UA],
@@ -68,70 +82,122 @@ const CLIENTS = [
    'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version'],
 ];
 
-async function streams(id, poToken = '', webUA = '') {
+async function streams(id, poToken = '') {
   if (!/^[\w-]{11}$/.test(id || '')) throw new Error('bad id');
   const errs = [];
 
-  // Preferred route: real browser BotGuard attestation -> video-bound Web PO token -> WEB player.
+  // Preferred route: MWEB player metadata + video-bound GVS PO token.
+  // The PO token is NOT sent as serviceIntegrityDimensions on the player call;
+  // it is attached to each Google Video Server URL returned by the player.
   if (poToken) {
     try {
-      const ua = (typeof webUA === 'string' && webUA.length >= 20 && webUA.length <= 512 &&
-        /^Mozilla\/5\.0 /.test(webUA)) ? webUA : 'Mozilla/5.0';
       const d = await innertube('player', {
         videoId: id,
         contentCheckOk: true,
-        racyCheckOk: true,
-        serviceIntegrityDimensions: { poToken }
-      }, WEB, ua);
+        racyCheckOk: true
+      }, MWEB, MWEB_UA);
+
       const ps = d.playabilityStatus || {};
       if (ps.status && ps.status !== 'OK') throw new Error(ps.reason || ps.status);
+
       const sd = d.streamingData || {};
       const vd = d.videoDetails || {};
       const addPot = (raw) => {
         try {
           const u = new URL(raw);
-          u.searchParams.set('pot', poToken);
+          if (u.hostname.endsWith('.googlevideo.com')) {
+            u.searchParams.set('pot', poToken);
+          }
           return u.toString();
         } catch { return raw; }
       };
-      const muxed = (sd.formats || []).filter(f => f.url && (f.mimeType || '').startsWith('video/'))
-        .map(f => ({ url: addPot(f.url), h: f.height || 0, mimeType: f.mimeType || '', hasVideo: true }));
+
+      // Native <video> needs a muxed stream (video + audio). Do not offer
+      // adaptive video-only formats as if they were independently playable.
+      const muxed = (sd.formats || [])
+        .filter(f => f.url && (f.mimeType || '').startsWith('video/'))
+        .map(f => ({
+          url: addPot(f.url),
+          h: f.height || 0,
+          mimeType: f.mimeType || '',
+          hasVideo: true
+        }))
+        .filter(f => f.h > 0);
+
       const adaptive = sd.adaptiveFormats || [];
-      const adaptiveVideo = adaptive.filter(f => f.url && (f.mimeType || '').startsWith('video/'))
-        .map(f => ({ url: addPot(f.url), h: f.height || 0, mimeType: f.mimeType || '', hasVideo: true }));
-      const video = muxed.length ? muxed : adaptiveVideo;
-      const aud = adaptive.filter(f => f.url && (f.mimeType || '').startsWith('audio/'))
-        .sort((x, y) => (y.mimeType.includes('mp4') - x.mimeType.includes('mp4')) || (y.bitrate || 0) - (x.bitrate || 0));
-      if (!video.length && !aud.length) throw new Error('WEB PO-token client returned no direct formats');
+      const audioFormats = adaptive
+        .filter(f => f.url && (f.mimeType || '').startsWith('audio/'))
+        .sort((a, b) =>
+          ((b.mimeType.includes('mp4') ? 1 : 0) - (a.mimeType.includes('mp4') ? 1 : 0)) ||
+          ((b.bitrate || 0) - (a.bitrate || 0))
+        );
+      const audio = audioFormats[0] ? addPot(audioFormats[0].url) :
+        (muxed[0] ? muxed[0].url : '');
+
+      if (!muxed.length && !audio) {
+        const sabr = !!sd.serverAbrStreamingUrl;
+        throw new Error(sabr
+          ? 'MWEB returned SABR streaming only; no direct muxed format is available'
+          : 'MWEB returned no direct playable formats');
+      }
+
       return {
-        title: vd.title, author: vd.author, dur: +vd.lengthSeconds || 0,
-        video, audio: aud[0] ? addPot(aud[0].url) : '',
-        userAgent: ua, extractionClient: 'WEB_PO'
+        title: vd.title,
+        author: vd.author,
+        dur: +vd.lengthSeconds || 0,
+        video: muxed,
+        audio,
+        userAgent: MWEB_UA,
+        extractionClient: 'MWEB_GVS_PO',
+        formatDiagnostics: {
+          muxedVideo: muxed.length,
+          adaptiveAudio: audioFormats.length,
+          adaptiveVideoOnly: adaptive.filter(f =>
+            f.url && (f.mimeType || '').startsWith('video/')
+          ).length,
+          sabrOnly: !muxed.length && !!sd.serverAbrStreamingUrl
+        }
       };
     } catch (e) {
-      errs.push('WEB_PO: ' + ((e && e.message) || e));
+      errs.push('MWEB_GVS_PO: ' + ((e && e.message) || e));
     }
   }
 
-  // Legacy clients remain as a diagnostic fallback, not the primary extraction route.
-  for (const [client, ua] of CLIENTS) {
+  // Retain the prior clients as fallback diagnostics; do not silently claim
+  // that their returned media URLs are guaranteed to work.
+  for (const [client, ua] of CLIENTS.filter(([c]) => c.clientName !== 'MWEB')) {
     try {
-      const d = await innertube('player', { videoId: id, contentCheckOk: true, racyCheckOk: true }, client, ua);
+      const d = await innertube('player', {
+        videoId: id,
+        contentCheckOk: true,
+        racyCheckOk: true
+      }, client, ua);
       const ps = d.playabilityStatus || {};
       if (ps.status && ps.status !== 'OK') throw new Error(ps.reason || ps.status);
       const sd = d.streamingData || {};
       const vd = d.videoDetails || {};
-      const muxed = (sd.formats || []).filter((f) => f.url && (f.mimeType || '').startsWith('video/'))
-        .map((f) => ({ url: f.url, h: f.height || 0, mimeType: f.mimeType || '', hasVideo: true }));
-      const aud = (sd.adaptiveFormats || []).filter((f) => f.url && (f.mimeType || '').startsWith('audio'))
-        .sort((x, y) => (y.mimeType.includes('mp4') - x.mimeType.includes('mp4')) || y.bitrate - x.bitrate);
+      const muxed = (sd.formats || [])
+        .filter(f => f.url && (f.mimeType || '').startsWith('video/'))
+        .map(f => ({ url: f.url, h: f.height || 0, mimeType: f.mimeType || '', hasVideo: true }));
+      const aud = (sd.adaptiveFormats || [])
+        .filter(f => f.url && (f.mimeType || '').startsWith('audio/'))
+        .sort((x, y) =>
+          ((y.mimeType.includes('mp4') ? 1 : 0) - (x.mimeType.includes('mp4') ? 1 : 0)) ||
+          ((y.bitrate || 0) - (x.bitrate || 0))
+        );
       if (!muxed.length && !aud.length) throw new Error('no direct streams');
       return {
-        title: vd.title, author: vd.author, dur: +vd.lengthSeconds || 0,
-        video: muxed, audio: aud[0] && aud[0].url,
-        userAgent: ua
+        title: vd.title,
+        author: vd.author,
+        dur: +vd.lengthSeconds || 0,
+        video: muxed,
+        audio: aud[0] && aud[0].url,
+        userAgent: ua,
+        extractionClient: client.clientName
       };
-    } catch (e) { errs.push(client.clientName + ': ' + ((e && e.message) || e)); }
+    } catch (e) {
+      errs.push(client.clientName + ': ' + ((e && e.message) || e));
+    }
   }
   throw new Error(errs.join(' | '));
 }
@@ -256,12 +322,11 @@ const handleObj = {
           try { streamArgs = { ...streamArgs, ...(await req.json()) }; }
           catch { return json(400, { error: 'invalid stream request body' }); }
         }
-        const s = await streams(streamArgs.id, streamArgs.pot || '', streamArgs.ua || '');
+        const s = await streams(streamArgs.id, streamArgs.pot || '');
         const k = env.TOKEN ? '&k=' + encodeURIComponent(env.TOKEN) : '';
         const ua = s.userAgent;
         const knownUA = CLIENTS.some(([, known]) => known === ua);
-        const browserUA = typeof ua === 'string' && ua.length >= 20 && ua.length <= 512 && /^Mozilla\/5\.0 /.test(ua);
-        if (!knownUA && !browserUA) throw new Error('unknown extraction client');
+        if (!knownUA) throw new Error('unknown extraction client');
         const wrap = (x) => '/api/proxy?u=' + encodeURIComponent(x) +
           '&ua=' + encodeURIComponent(ua) + k;
         s.video = s.video.map((v) => ({ ...v, url: wrap(v.url) }));
@@ -273,8 +338,7 @@ const handleObj = {
         if (!allowedHost(t)) return json(400, { error: 'host not allowed' });
         const ua = u.searchParams.get('ua') || ANDROID_UA;
         const knownUA = CLIENTS.some(([, known]) => known === ua);
-        const browserUA = typeof ua === 'string' && ua.length >= 20 && ua.length <= 512 && /^Mozilla\/5\.0 /.test(ua);
-        if (!knownUA && !browserUA) return json(400, { error: 'unknown extraction client' });
+        if (!knownUA) return json(400, { error: 'unknown extraction client' });
         return await media(req, t, ua);
       }
       if (u.pathname === '/api/download') {
