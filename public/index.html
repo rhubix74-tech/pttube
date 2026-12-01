@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cruiser">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>PTTube</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 56'><path d='M6 40c0-9 3-13 9-15l9-11c2-3 5-4 9-4h36c5 0 8 1 11 4l10 11c8 1 13 4 13 15v3H6z' fill='%23f08a3c'/><circle cx='30' cy='43' r='9' fill='%230f2a2e'/><circle cx='92' cy='43' r='9' fill='%230f2a2e'/></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--r:10px}
+[data-theme=midnight]{--bg:#0e1118;--sf:#171b26;--sf2:#202638;--tx:#e8ecf5;--mu:#8a93aa;--ac:#6ea8ff;--ac2:#b58cff;--bd:#283049}
+[data-theme=paper]{--bg:#f3efe6;--sf:#fffdf8;--sf2:#ebe5d6;--tx:#26231c;--mu:#7a7463;--ac:#2f6f5e;--ac2:#b4542b;--bd:#d9d1bc}
+[data-theme=sakura]{--bg:#fff1f4;--sf:#ffffff;--sf2:#ffe1e9;--tx:#3b2230;--mu:#9a6c80;--ac:#e0446e;--ac2:#8f5bd6;--bd:#f5c6d3}
+[data-theme=terminal]{--bg:#050805;--sf:#0b120b;--sf2:#122012;--tx:#b8f5b8;--mu:#5f9a5f;--ac:#3dff6a;--ac2:#e6ff3d;--bd:#1d3a1d;--r:2px}
+[data-theme=cruiser]{--bg:#0f2a2e;--sf:#163a40;--sf2:#1f4b52;--tx:#f6ecd6;--mu:#9fc3bd;--ac:#f08a3c;--ac2:#7fd6c8;--bd:#2c6068}
+[data-theme=dusk]{--bg:#1d1226;--sf:#2a1a37;--sf2:#3a2549;--tx:#fbe9dc;--mu:#c09ab0;--ac:#ff9d4d;--ac2:#ff5e8a;--bd:#4b3160}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+[data-theme=terminal] body,[data-theme=terminal] input,[data-theme=terminal] button,[data-theme=terminal] select{font-family:ui-monospace,Menlo,Consolas,monospace}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--sf2);border:1px solid var(--bd);border-radius:var(--r);padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+button.on,button.pri{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:600}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input,select,textarea{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:8px 12px;width:100%;color:var(--tx)}
+header{display:flex;gap:14px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--bg);z-index:5}
+.logo{font:800 24px "Bricolage Grotesque",system-ui;letter-spacing:-.03em;white-space:nowrap;cursor:pointer}
+.logo{display:flex;align-items:center;gap:10px}.logo .car{height:34px;width:auto}
+.logo b{color:var(--ac)}.logo i{font-style:normal;color:var(--ac2)}
+#q{flex:1;min-width:0}
+.shield{font-size:12px;color:var(--mu);white-space:nowrap}
+.shield::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ac);margin-right:6px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:20px;max-width:1500px;margin:auto}
+@media(max-width:960px){main{grid-template-columns:1fr}}
+#stage{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;margin-bottom:20px}
+#stage.hide{display:none}
+#screen{position:relative;background:#000;aspect-ratio:16/9;max-height:62vh;width:100%}
+video{width:100%;height:100%;display:block;background:#000}
+#disc{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,var(--sf2),#000)}
+#disc img{width:min(46%,260px);aspect-ratio:1;object-fit:cover;border-radius:50%;border:6px solid var(--ac);animation:spin 14s linear infinite;animation-play-state:paused}
+#stage.music #disc{display:flex}#stage.music.playing #disc img{animation-play-state:running}
+#stage.music video{opacity:0;position:absolute;pointer-events:none}
+#stage.music video{height:1px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#disc img{animation:none}}
+#info{padding:14px 16px}
+#info h2{margin:0 0 2px;font:700 19px "Bricolage Grotesque",system-ui}
+#info .by{color:var(--mu)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.row select{width:auto;padding:6px 8px}
+#msg{padding:0 16px 12px;color:var(--ac2);min-height:1em;font-size:13px}
+h3{margin:0 0 12px;font:700 15px "Bricolage Grotesque",system-ui;color:var(--mu)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card{cursor:pointer;background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.card:hover{border-color:var(--ac)}
+.th{position:relative;aspect-ratio:16/9;background:var(--sf2)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th span{position:absolute;right:6px;bottom:6px;background:#000c;color:#fff;font-size:12px;padding:1px 6px;border-radius:4px}
+.cb{padding:10px 12px 8px;flex:1}
+.cb p{margin:0 0 4px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cb small{color:var(--mu)}
+.ca{display:flex;gap:6px;padding:0 10px 10px}
+.ca button{padding:3px 9px;font-size:13px}
+aside{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:12px;align-self:start;position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{flex:1;padding:5px}
+.li{display:flex;gap:10px;padding:6px;border-radius:var(--r);cursor:pointer;align-items:center}
+.li:hover,.li.cur{background:var(--sf2)}
+.li img{width:76px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;flex:none}
+.li div{min-width:0;font-size:13px}.li div b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li button{padding:1px 7px;margin-left:auto}
+.empty{color:var(--mu);padding:20px 8px;text-align:center;font-size:13px}
+dialog{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:var(--r);width:min(680px,94vw);max-height:90vh;padding:20px}
+dialog::backdrop{background:#000a}
+dialog label{display:block;margin:12px 0 4px;font-weight:600}
+dialog small{color:var(--mu);display:block;margin-top:3px}
+dialog .chk{display:flex;gap:8px;align-items:center;font-weight:400;margin:8px 0}
+dialog .chk input{width:auto}
+textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
+.spin{text-align:center;padding:30px;color:var(--mu)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" onclick="home()"><svg class="car" viewBox="0 0 120 56" aria-hidden="true"><path d="M6 40c0-9 3-13 9-15l9-11c2-3 5-4 9-4h36c5 0 8 1 11 4l10 11c8 1 13 4 13 15v3H6z" fill="var(--ac)"/><path d="M27 17l-7 9h24V15h-12c-2 0-4 1-5 2zm21-2v11h24l-9-10c-1-1-3-1-5-1zm28 0l8 11h14l-8-9c-2-2-4-2-6-2z" fill="var(--bg)"/><rect x="6" y="33" width="108" height="4" fill="var(--ac2)"/><circle cx="30" cy="43" r="9" fill="var(--bg)"/><circle cx="30" cy="43" r="4.5" fill="var(--tx)"/><circle cx="92" cy="43" r="9" fill="var(--bg)"/><circle cx="92" cy="43" r="4.5" fill="var(--tx)"/></svg><span>PT<b>Tube</b><i>.</i></span></div>
+  <input id="q" type="search" placeholder="Search YouTube, or paste a link…  ( / )" autocomplete="off">
+  <span class="shield" id="shield">edu filter off</span>
+  <button id="bset" title="Settings">Settings</button>
+</header>
+
+<main>
+  <section>
+    <div id="stage" class="hide">
+      <div id="screen"><video id="v" controls playsinline referrerpolicy="no-referrer"></video>
+        <div id="disc"><img id="art" alt=""></div></div>
+      <div id="info">
+        <h2 id="t"></h2><div class="by" id="by"></div>
+        <div class="row">
+          <button id="bmode">Switch to music</button>
+          <select id="spd" title="Speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select>
+          <select id="qual" title="Quality"><option value="1080">1080p</option><option value="720" selected>720p</option><option value="480">480p</option><option value="360">360p</option></select>
+          <button id="bloop">Loop</button><button id="bmp3" title="Download audio">Get MP3</button><button id="bmp4" title="Download video">Get MP4</button>
+          <button id="bfav">Save</button>
+          <button id="bprev">Prev</button><button id="bnext">Next</button>
+          <select id="sleep" title="Sleep timer"><option value="0">No sleep timer</option><option value="15">Stop in 15 min</option><option value="30">Stop in 30 min</option><option value="60">Stop in 60 min</option></select>
+        </div>
+      </div>
+      <div id="msg"></div>
+    </div>
+    <h3 id="gt">Search to begin</h3>
+    <div id="grid"><div class="empty" style="grid-column:1/-1">Nothing is loaded yet. Search above, or paste a YouTube link. Requests go to your own PTTube server (see Settings).</div></div>
+  </section>
+
+  <aside>
+    <div class="tabs"><button data-tab="queue" class="on">Queue</button><button data-tab="history">History</button><button data-tab="favs">Saved</button></div>
+    <div id="list"></div>
+  </aside>
+</main>
+
+<dialog id="dlg">
+  <h2 style="margin-top:0;font-family:'Bricolage Grotesque',system-ui">Settings</h2>
+  <label>Theme</label>
+  <select id="s_theme"><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option></select>
+
+  <label>Classroom filter</label>
+  <label class="chk"><input type="checkbox" id="e_on"> Turn on filter</label>
+  <label class="chk"><input type="checkbox" id="e_shorts"> Hide Shorts-length videos (under 60s)</label>
+  <label class="chk"><input type="checkbox" id="e_only"> Only allow channels on the allow-list</label>
+  <label>Blocked words (comma-separated, matched in titles and channel names)</label>
+  <textarea id="e_block" placeholder="prank, reaction, gameplay, tier list"></textarea>
+  <label>Allowed channels (one per line, used when the allow-list option is on)</label>
+  <textarea id="e_allow" placeholder="Khan Academy&#10;CrashCourse&#10;TED-Ed"></textarea>
+  <label>Longest video allowed (minutes, 0 = no limit)</label>
+  <input type="number" id="e_max" min="0">
+  <label>Filter PIN (needed to change these settings while the filter is on)</label>
+  <input type="password" id="e_pin" placeholder="optional">
+
+  <label>Built-in server</label>
+  <small>PTTube's own Cloudflare Worker handles search, streaming and downloads. Leave the address blank when the page is served from the same Worker; on a different site, or when opened as a file, enter its address.</small>
+  <label>Server address</label><input id="s_server" placeholder="https://pttube.yourname.workers.dev">
+  <label>Access token</label><input id="s_token" type="password" placeholder="the TOKEN secret you set on the Worker">
+  <small>Get MP3 saves audio as .m4a, because a Worker cannot run ffmpeg to convert to true MP3.</small>
+  <label class="chk"><input type="checkbox" id="s_fb"> Also try public Piped/Invidious servers if the built-in one fails</label>
+  <label>Piped API servers (fallback, one per line)</label>
+  <textarea id="s_piped"></textarea>
+  <label>Invidious servers (fallback, one per line)</label><textarea id="s_inv"></textarea>
+  <label>Custom converter endpoint (optional, fallback only)</label>
+  <input id="s_custom" placeholder="https://your-fetcher.example/api?url={url}">
+  <small>{url} becomes the full YouTube link and {id} the video ID. The response must be JSON with a direct media link under url, link, or download. Converter sites like cnvmp3 have no public API and block browsers from other origins, so you'd point this at a small server of your own.</small>
+
+  <div class="row" style="margin-top:18px">
+    <button class="pri" id="s_save">Save</button><button id="s_close">Cancel</button>
+    <button id="s_wipe" style="margin-left:auto">Erase all PTTube data</button>
+  </div>
+</dialog>
+
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF={theme:'cruiser',mode:'video',q:'720',
+ piped:['https://pipedapi.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.private.coffee'],
+ inv:['https://inv.nadeko.net','https://yewtu.be'],custom:'',server:'',token:'',fallback:false,
+ edu:{on:false,shorts:false,only:false,block:'',allow:'',max:0,pin:''}};
+let S, D={queue:[],history:[],favs:[]};
+try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('pt_s')||'{}'));S.edu=Object.assign({},DEF.edu,S.edu)}catch(e){S=structuredClone(DEF)}
+try{D=Object.assign(D,JSON.parse(localStorage.getItem('pt_d')||'{}'))}catch(e){}
+const saveS=()=>{try{localStorage.setItem('pt_s',JSON.stringify(S))}catch(e){}};
+const saveD=()=>{try{localStorage.setItem('pt_d',JSON.stringify(D))}catch(e){}};
+let cur=null, tab='queue', results=[], sleepT=null;
+
+/* ---------- fetch layer ---------- */
+async function jget(url,ms=9000){
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{signal:c.signal,referrerPolicy:'no-referrer',credentials:'omit'});
+    if(!r.ok){let m=r.status;try{m=r.status+' '+((await r.json()).error||'')}catch(e){}throw new Error(m)}return await r.json()}finally{clearTimeout(t)}
+}
+async function firstOk(list,fn){let err;for(const b of list){try{return await fn(b.replace(/\/+$/,''))}catch(e){err=e}}throw err||new Error('No servers configured')}
+const idFrom=s=>{s=s.trim();let m=s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);if(m)return m[1];return /^[\w-]{11}$/.test(s)?s:null};
+const DEFAULT_SERVER='https://pttube.rhubix74.workers.dev';
+const base=()=>(S.server||DEFAULT_SERVER).replace(/\/+$/,'');
+const api=(p,o={})=>{const q=new URLSearchParams(o);if(S.token)q.set('k',S.token);return base()+'/api/'+p+'?'+q};
+const pub=l=>S.fallback?l:[];
+const thumb=id=>`https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+
+async function search(q){
+  try{return await jget(api('search',{q}),15000)}catch(e){if(!S.fallback)throw e}
+  try{return await firstOk(pub(S.piped),async b=>{
+    const d=await jget(`${b}/search?q=${encodeURIComponent(q)}&filter=videos`);
+    return d.items.filter(i=>i.url&&i.url.includes('watch')).map(i=>({id:i.url.split('v=')[1],title:i.title,author:i.uploaderName,dur:i.duration,thumb:i.thumbnail}))})}
+  catch(e){return await firstOk(pub(S.inv),async b=>{
+    const d=await jget(`${b}/api/v1/search?q=${encodeURIComponent(q)}&type=video`);
+    return d.filter(i=>i.videoId).map(i=>({id:i.videoId,title:i.title,author:i.author,dur:i.lengthSeconds,thumb:thumb(i.videoId)}))})}
+}
+async function streams(id){
+  try{const d=await jget(api('streams',{id}),20000);const f=u=>/^https?:/.test(u)?u:base()+u;
+    return{...d,video:(d.video||[]).map(x=>({...x,url:f(x.url)})),audio:d.audio&&f(d.audio)}}catch(e){if(!S.fallback)throw e}
+  if(S.fallback&&S.custom){try{
+    const d=await jget(S.custom.replace('{url}',encodeURIComponent('https://www.youtube.com/watch?v='+id)).replace('{id}',id),20000);
+    const u=d.url||d.link||d.download;if(u)return{title:d.title||'',author:d.author||'',video:[{url:u,h:720}],audio:u}}catch(e){}}
+  try{return await firstOk(pub(S.piped),async b=>{
+    const d=await jget(`${b}/streams/${id}`);
+    const v=(d.videoStreams||[]).filter(s=>!s.videoOnly&&s.url).map(s=>({url:s.url,h:parseInt(s.quality)||0}));
+    const a=(d.audioStreams||[]).filter(s=>s.url).sort((x,y)=>y.bitrate-x.bitrate);
+    const am=a.find(s=>/mp4|m4a/.test(s.mimeType||''))||a[0];
+    if(!v.length&&!am)throw new Error('empty');
+    return{title:d.title,author:d.uploader,dur:d.duration,video:v,audio:am&&am.url,hls:d.hls}})}
+  catch(e){return await firstOk(pub(S.inv),async b=>{
+    const d=await jget(`${b}/api/v1/videos/${id}?local=true`);
+    const v=(d.formatStreams||[]).map(s=>({url:s.url,h:parseInt(s.qualityLabel)||0}));
+    const a=(d.adaptiveFormats||[]).filter(s=>(s.type||'').startsWith('audio')).sort((x,y)=>y.bitrate-x.bitrate);
+    return{title:d.title,author:d.author,dur:d.lengthSeconds,video:v,audio:a[0]&&a[0].url}})}
+}
+
+/* ---------- classroom filter ---------- */
+function blocked(i){
+  const e=S.edu;if(!e.on)return null;
+  const hay=((i.title||'')+' '+(i.author||'')).toLowerCase();
+  const words=e.block.split(',').map(w=>w.trim().toLowerCase()).filter(Boolean);
+  const w=words.find(w=>hay.includes(w));if(w)return`blocked word “${w}”`;
+  if(e.only){const ok=e.allow.split('\n').map(x=>x.trim().toLowerCase()).filter(Boolean);
+    if(!ok.some(c=>(i.author||'').toLowerCase()===c))return'channel is not on the allow-list'}
+  if(e.shorts&&i.dur>0&&i.dur<60)return'Shorts-length video';
+  if(e.max>0&&i.dur>e.max*60)return`longer than ${e.max} min`;
+  return null;
+}
+
+/* ---------- UI ---------- */
+const fmt=s=>{s=+s;if(!s||s<0)return'';const h=s/3600|0,m=(s%3600)/60|0,x=s%60|0;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+function applyTheme(){document.documentElement.dataset.theme=S.theme;
+  $('#shield').textContent=S.edu.on?'classroom filter on':'classroom filter off'}
+function home(){$('#q').value='';renderGrid(D.history.slice(0,12),'Pick up where you left off');if(!D.history.length)$('#gt').textContent='Search to begin'}
+function renderGrid(items,title){
+  $('#gt').textContent=title;
+  const vis=[];let hidden=0;
+  items.forEach(i=>{blocked(i)?hidden++:vis.push(i)});
+  results=vis;
+  $('#grid').innerHTML=vis.map((i,n)=>`<div class="card" data-n="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(i.thumb||thumb(i.id))}" alt=""><span>${fmt(i.dur)}</span></div>
+    <div class="cb"><p>${esc(i.title)}</p><small>${esc(i.author)}</small></div>
+    <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button></div></div>`).join('')
+    +(hidden?`<div class="empty" style="grid-column:1/-1">${hidden} result${hidden>1?'s':''} hidden by the classroom filter.</div>`:'')
+    ||'<div class="empty" style="grid-column:1/-1">No results.</div>';
+}
+async function doSearch(v){
+  v=v.trim();if(!v)return;
+  const id=idFrom(v);if(id)return play({id,title:'',author:'',dur:0});
+  $('#gt').textContent='Searching…';$('#grid').innerHTML='<div class="spin" style="grid-column:1/-1">Asking the built-in server…</div>';
+  try{renderGrid(await search(v),`Results for “${v}”`)}
+  catch(e){$('#gt').textContent='Search failed';$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">The built-in server did not answer (or YouTube refused it). Check the server address and access token in Settings, or turn on the public fallback servers.</div>'}
+}
+function renderList(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  const L=D[tab];
+  $('#list').innerHTML=L.length?L.map((i,n)=>`<div class="li ${cur&&cur.id===i.id?'cur':''}" data-n="${n}"><img referrerpolicy="no-referrer" src="${esc(i.thumb||thumb(i.id))}" alt=""><div><b>${esc(i.title)}</b>${esc(i.author)}</div><button data-x="${n}" title="Remove">×</button></div>`).join('')
+   :`<div class="empty">${{queue:'Queue is empty. Use + Queue on any result.',history:'Nothing watched yet.',favs:'Nothing saved yet.'}[tab]}</div>`;
+}
+const msg=t=>$('#msg').textContent=t||'';
+async function play(item,fromList){
+  const pre=blocked(item);if(pre&&item.title){msg('Blocked: '+pre);$('#stage').classList.remove('hide');return}
+  cur=item;msg('');$('#stage').classList.remove('hide');
+  $('#t').textContent=item.title||'Loading…';$('#by').textContent=item.author||'';
+  $('#art').src=thumb(item.id);document.title='PTTube';
+  let s;try{s=await streams(item.id)}catch(e){msg('Could not load this video: '+(e.message||e)+'. Check the server address and token in Settings.');return}
+  item={...item,title:s.title||item.title,author:s.author||item.author,dur:s.dur||item.dur,thumb:thumb(item.id)};cur=item;
+  const why=blocked(item);if(why){msg('Blocked by classroom filter: '+why);$('#v').removeAttribute('src');$('#t').textContent=item.title;return}
+  $('#t').textContent=item.title;$('#by').textContent=item.author;document.title=item.title+' · PTTube';
+  cur._s=s;load();
+  D.history=[item,...D.history.filter(h=>h.id!==item.id)].slice(0,60);saveD();renderList();
+  if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:item.title,artist:item.author,artwork:[{src:thumb(item.id)}]});
+    navigator.mediaSession.setActionHandler('nexttrack',next);navigator.mediaSession.setActionHandler('previoustrack',prev)}
+}
+function load(){
+  if(!cur||!cur._s)return;const s=cur._s,v=$('#v'),t=v.currentTime||0,keep=!!v.src;
+  const music=S.mode==='music';
+  let src;
+  if(music&&s.audio)src=s.audio;
+  else{const want=+S.q;const vs=[...s.video].sort((a,b)=>Math.abs(a.h-want)-Math.abs(b.h-want));src=vs[0]&&vs[0].url||s.audio}
+  if(!src){msg('No playable stream found.');return}
+  v.src=src;if(keep&&t)v.addEventListener('loadedmetadata',()=>v.currentTime=t,{once:true});
+  v.playbackRate=+$('#spd').value;v.play().catch(()=>{});
+  $('#stage').classList.toggle('music',music);$('#bmode').textContent=music?'Switch to video':'Switch to music';
+  $('#bfav').textContent=D.favs.some(f=>f.id===cur.id)?'Saved ✓':'Save';
+}
+const idx=()=>D.queue.findIndex(q=>cur&&q.id===cur.id);
+function next(){const i=idx();if(i>=0&&D.queue[i+1])return play(D.queue[i+1]);if(i<0&&D.queue[0])return play(D.queue[0])}
+function prev(){const i=idx();if(i>0)play(D.queue[i-1]);else $('#v').currentTime=0}
+function addTo(list,item){if(!D[list].some(x=>x.id===item.id)){D[list].push({id:item.id,title:item.title,author:item.author,dur:item.dur,thumb:item.thumb});saveD()}renderList()}
+
+/* ---------- events ---------- */
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch(e.target.value)});
+$('#q').addEventListener('paste',()=>setTimeout(()=>{if(idFrom($('#q').value))doSearch($('#q').value)},0));
+$('#grid').addEventListener('click',e=>{
+  const n=e.target.closest('[data-n]');if(!n)return;const i=results[+n.dataset.n];if(!i)return;
+  const a=e.target.dataset.a;
+  if(a==='q'){addTo('queue',i);e.stopPropagation();return}
+  if(a==='f'){addTo('favs',i);e.stopPropagation();return}
+  play(i);scrollTo({top:0,behavior:'smooth'});
+});
+$('#list').addEventListener('click',e=>{
+  const x=e.target.dataset.x;if(x!==undefined){D[tab].splice(+x,1);saveD();renderList();return}
+  const li=e.target.closest('.li');if(li)play(D[tab][+li.dataset.n]);
+});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;renderList()});
+$('#bmode').onclick=()=>{S.mode=S.mode==='music'?'video':'music';saveS();load()};
+$('#spd').onchange=e=>$('#v').playbackRate=+e.target.value;
+$('#qual').onchange=e=>{S.q=e.target.value;saveS();if(S.mode==='video')load()};
+$('#bloop').onclick=e=>{const v=$('#v');v.loop=!v.loop;e.target.classList.toggle('on',v.loop)};
+$('#bfav').onclick=()=>{if(!cur)return;const i=D.favs.findIndex(f=>f.id===cur.id);i>=0?D.favs.splice(i,1):D.favs.push({id:cur.id,title:cur.title,author:cur.author,dur:cur.dur,thumb:cur.thumb});saveD();renderList();$('#bfav').textContent=i>=0?'Save':'Saved ✓'};
+const dl=t=>{if(cur)location.href=api('download',{id:cur.id,type:t})};
+$('#bmp3').onclick=()=>dl('mp3');$('#bmp4').onclick=()=>dl('mp4');
+$('#bnext').onclick=next;$('#bprev').onclick=prev;
+$('#sleep').onchange=e=>{clearTimeout(sleepT);const m=+e.target.value;if(m)sleepT=setTimeout(()=>{$('#v').pause();msg('Sleep timer: paused.');e.target.value=0},m*60000)};
+const v=$('#v');
+v.onplay=()=>$('#stage').classList.add('playing');v.onpause=()=>$('#stage').classList.remove('playing');
+v.onended=()=>{if(!v.loop)next()};
+v.onerror=()=>{if(v.src)msg('This stream failed to play. Try switching quality or mode.')};
+document.addEventListener('keydown',e=>{
+  if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){return}
+  if(e.key==='/'){e.preventDefault();$('#q').focus()}
+  else if(e.key===' '&&cur){e.preventDefault();v.paused?v.play():v.pause()}
+  else if(e.key==='j')v.currentTime-=10;else if(e.key==='l')v.currentTime+=10;
+  else if(e.key==='m')v.muted=!v.muted;else if(e.key==='n')next();else if(e.key==='p')prev();
+});
+
+/* ---------- settings ---------- */
+function openSet(){
+  if(S.edu.on&&S.edu.pin){const p=prompt('Enter the filter PIN to open settings');if(p!==S.edu.pin)return}
+  $('#s_theme').value=S.theme;const e=S.edu;
+  $('#e_on').checked=e.on;$('#e_shorts').checked=e.shorts;$('#e_only').checked=e.only;
+  $('#e_block').value=e.block;$('#e_allow').value=e.allow;$('#e_max').value=e.max;$('#e_pin').value=e.pin;
+  $('#s_piped').value=S.piped.join('\n');$('#s_inv').value=S.inv.join('\n');$('#s_custom').value=S.custom;$('#s_server').value=S.server;$('#s_token').value=S.token;$('#s_fb').checked=S.fallback;
+  $('#dlg').showModal();
+}
+$('#bset').onclick=openSet;$('#s_close').onclick=()=>$('#dlg').close();
+$('#s_theme').onchange=e=>{document.documentElement.dataset.theme=e.target.value};
+$('#s_save').onclick=()=>{
+  S.theme=$('#s_theme').value;
+  S.edu={on:$('#e_on').checked,shorts:$('#e_shorts').checked,only:$('#e_only').checked,block:$('#e_block').value,allow:$('#e_allow').value,max:+$('#e_max').value||0,pin:$('#e_pin').value};
+  const L=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
+  S.piped=L('#s_piped');S.inv=L('#s_inv');S.custom=$('#s_custom').value.trim();S.server=$('#s_server').value.trim();S.token=$('#s_token').value;S.fallback=$('#s_fb').checked;
+  saveS();applyTheme();$('#dlg').close();if(results.length)renderGrid(results,$('#gt').textContent);
+};
+$('#dlg').addEventListener('close',applyTheme);
+$('#s_wipe').onclick=()=>{if(confirm('Erase settings, queue, history and saved videos from this browser?')){localStorage.removeItem('pt_s');localStorage.removeItem('pt_d');location.reload()}};
+
+applyTheme();$('#qual').value=S.q;renderList();if(D.history.length)home();
+</script>
+</body>
+</html>
