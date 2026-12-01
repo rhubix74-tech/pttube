@@ -17,7 +17,7 @@ async function innertube(endpoint, body, client, ua) {
   const r = await fetch(`${IT}/${endpoint}?prettyPrint=false`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'user-agent': ua || 'Mozilla/5.0', 'accept-language': 'en-US,en' },
-    body: JSON.stringify({ context: { client }, ...body }),
+    body: JSON.stringify({ context: client.clientName === 'TVHTML5_SIMPLY_EMBEDDED_PLAYER' ? { client, thirdParty: { embedUrl: 'https://www.youtube.com/' } } : { client }, ...body }),
   });
   if (!r.ok) throw new Error('YouTube answered ' + r.status);
   return r.json();
@@ -51,6 +51,8 @@ const CLIENTS = [
   [ANDROID, ANDROID_UA],
   [{ clientName: 'IOS', clientVersion: '20.10.4', deviceMake: 'Apple', deviceModel: 'iPhone16,2', osName: 'iPhone', osVersion: '18.3.2.22D82', hl: 'en', gl: 'US' },
    'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)'],
+  [{ clientName: 'TVHTML5_SIMPLY_EMBEDDED_PLAYER', clientVersion: '2.0', hl: 'en', gl: 'US' },
+   'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version'],
 ];
 
 async function streams(id) {
