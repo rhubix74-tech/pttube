@@ -165,8 +165,8 @@ textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF={theme:'cruiser',mode:'video',q:'720',
- piped:['https://pipedapi.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.private.coffee'],
- inv:['https://inv.nadeko.net','https://yewtu.be'],custom:'',server:'',token:'',fallback:true,
+ piped:['https://pipedapi.kavin.rocks','https://pipedapi-libre.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.private.coffee','https://pipedapi.drgns.space','https://pipedapi.ducks.party','https://piped-api.codespace.cz','https://pipedapi.reallyaweso.me','https://piapi.ggtyler.dev','https://pipedapi.nosebs.ru','https://api.piped.yt'],
+ inv:['https://inv.nadeko.net','https://invidious.nerdvpn.de','https://yt.chocolatemoo53.com','https://invidious.tiekoetter.com'],custom:'',server:'',token:'',fallback:true,
  edu:{on:false,shorts:false,only:false,block:'',allow:'',max:0,pin:''}};
 let S, D={queue:[],history:[],favs:[]};
 try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('pt_s')||'{}'));S.edu=Object.assign({},DEF.edu,S.edu)}catch(e){S=structuredClone(DEF)}
@@ -174,6 +174,9 @@ if(window.PT_TOKEN&&!S.token)S.token=window.PT_TOKEN;
 try{D=Object.assign(D,JSON.parse(localStorage.getItem('pt_d')||'{}'))}catch(e){}
 const saveS=()=>{try{localStorage.setItem('pt_s',JSON.stringify(S))}catch(e){}};
 const saveD=()=>{try{localStorage.setItem('pt_d',JSON.stringify(D))}catch(e){}};
+// One-time migrations for browsers with older saved settings: v2 turns the public fallbacks on; v3 replaces the saved server lists with the current defaults. Both can be changed again in Settings.
+if((S.v||0)<2)S.fallback=true;
+if((S.v||0)<3){S.piped=DEF.piped.slice();S.inv=DEF.inv.slice();S.v=3;saveS()}
 let cur=null, tab='queue', results=[], sleepT=null;
 
 /* ---------- fetch layer ---------- */
@@ -182,7 +185,19 @@ async function jget(url,ms=9000){
   try{const r=await fetch(url,{signal:c.signal,referrerPolicy:'no-referrer',credentials:'omit'});
     if(!r.ok){let m=r.status;try{m=r.status+' '+((await r.json()).error||'')}catch(e){}throw new Error(m)}return await r.json()}finally{clearTimeout(t)}
 }
-async function firstOk(list,fn){let err;for(const b of list){try{return await fn(b.replace(/\/+$/,''))}catch(e){err=e}}throw err||new Error('No servers configured')}
+async function firstOk(list,fn){
+  const key='pt_good_'+(list===S.piped?'piped':list===S.inv?'inv':'x');
+  const urls=list.map(b=>b.replace(/\/+$/,''));
+  let good='';try{good=localStorage.getItem(key)||''}catch(e){}
+  const rest=urls.filter(u=>u!==good).sort(()=>Math.random()-.5);
+  const order=(urls.includes(good)?[good]:[]).concat(rest);
+  let err;
+  for(const b of order){
+    try{const r=await fn(b);try{localStorage.setItem(key,b)}catch(e){}return r}
+    catch(e){err=e;if(b===good){try{localStorage.removeItem(key)}catch(x){}}}
+  }
+  throw err||new Error('No servers configured');
+}
 const idFrom=s=>{s=s.trim();let m=s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);if(m)return m[1];return /^[\w-]{11}$/.test(s)?s:null};
 const DEFAULT_SERVER=window.PT_SERVER||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin:'https://pttube.rhubix74.workers.dev');
 const base=()=>(S.server||DEFAULT_SERVER).replace(/\/+$/,'');
