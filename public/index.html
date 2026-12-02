@@ -195,6 +195,8 @@ textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
   <label>Access token</label><input id="s_token" type="password" placeholder="the TOKEN secret you set on the Worker">
   <small>Get MP3 saves audio as .m4a, because a Worker cannot run ffmpeg to convert to true MP3.</small>
   <label class="chk"><input type="checkbox" id="s_fb"> Also try public Piped/Invidious servers if the built-in one fails</label>
+  <label class="chk"><input type="checkbox" id="s_pot"> Use browser attestation (PO token) as a last resort</label>
+  <small>Playback tries each source in order and uses the first that works: built-in server, public servers, public servers via the Worker, custom converter, then attestation.</small>
   <label>Piped API servers (fallback, one per line)</label>
   <textarea id="s_piped"></textarea>
   <label>Invidious servers (fallback, one per line)</label><textarea id="s_inv"></textarea>
@@ -231,7 +233,7 @@ textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF={theme:'cruiser',mode:'video',q:'720',
  piped:['https://pipedapi.kavin.rocks','https://pipedapi-libre.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.private.coffee','https://pipedapi.drgns.space','https://pipedapi.ducks.party','https://piped-api.codespace.cz','https://pipedapi.reallyaweso.me','https://piapi.ggtyler.dev','https://pipedapi.nosebs.ru','https://api.piped.yt'],
- inv:['https://inv.nadeko.net','https://invidious.nerdvpn.de','https://yt.chocolatemoo53.com','https://invidious.tiekoetter.com'],custom:'',server:'',token:'',fallback:true,
+ inv:['https://inv.nadeko.net','https://invidious.nerdvpn.de','https://yt.chocolatemoo53.com','https://invidious.tiekoetter.com'],custom:'',server:'',token:'',fallback:true,pot:true,
  edu:{on:false,shorts:false,only:false,block:'',allow:'',max:0,pin:''}};
 let S, D={queue:[],history:[],favs:[]};
 try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('pt_s')||'{}'));S.edu=Object.assign({},DEF.edu,S.edu)}catch(e){S=structuredClone(DEF)}
@@ -382,50 +384,77 @@ async function mintBrowserPoToken(videoId) {
   return minter.mintAsWebsafeString(videoId);
 }
 
+/* ---------- stream sources: tried in order, the first that works wins ---------- */
+const fixUrls=d=>{const f=u=>/^https?:/.test(u)?u:base()+u;return{...d,video:(d.video||[]).map(x=>({...x,url:f(x.url)})),audio:d.audio&&f(d.audio)}};
+const withTimeout=(p,ms,label)=>{let t;return Promise.race([p,new Promise((_,rej)=>{t=setTimeout(()=>rej(new Error(label+' timed out after '+ms/1000+'s')),ms)})]).finally(()=>clearTimeout(t))};
+let potFailedAt=0, tokenRejected=false;
+// Try servers a few at a time (last-known-good first) and return the first that answers.
+async function raceOk(list,fn,batch=4){
+  const key='pt_good_'+(list===S.piped?'piped':list===S.inv?'inv':'x');
+  const urls=list.map(b=>b.replace(/\/+$/,''));
+  let good='';try{good=localStorage.getItem(key)||''}catch(e){}
+  const order=(urls.includes(good)?[good]:[]).concat(urls.filter(u=>u!==good).sort(()=>Math.random()-.5));
+  let errs=[];
+  for(let i=0;i<order.length;i+=batch){
+    try{return await Promise.any(order.slice(i,i+batch).map(async b=>{const r=await fn(b);try{localStorage.setItem(key,b)}catch(e){}return r}))}
+    catch(e){errs=errs.concat(e.errors||[e])}
+  }
+  throw errs[errs.length-1]||new Error('No servers configured');
+}
+const STREAM_METHODS=[
+ {id:'direct',name:'Built-in server',on:()=>true,run:async id=>{
+   let last;for(let t=0;t<2;t++){
+     try{return fixUrls(await jget(api('streams',{id}),20000))}
+     catch(e){last=e;if(/401|token/i.test(e.message||'')){tokenRejected=true;break}await new Promise(r=>setTimeout(r,400))}
+   }throw last}},
+ {id:'piped',name:'Public Piped servers',on:()=>S.fallback&&S.piped.length>0,run:id=>raceOk(S.piped,async b=>{
+   const d=await jget(`${b}/streams/${id}`,10000);
+   const v=(d.videoStreams||[]).filter(s=>!s.videoOnly&&s.url).map(s=>({url:s.url,h:parseInt(s.quality)||0}));
+   const a=(d.audioStreams||[]).filter(s=>s.url).sort((x,y)=>y.bitrate-x.bitrate);
+   const am=a.find(s=>/mp4|m4a/.test(s.mimeType||''))||a[0];
+   if(!v.length&&!am)throw new Error('empty');
+   return{title:d.title,author:d.uploader,dur:d.duration,video:v,audio:am&&am.url,hls:d.hls,rel:pipedRel(d)}})},
+ {id:'inv',name:'Public Invidious servers',on:()=>S.fallback&&S.inv.length>0,run:id=>raceOk(S.inv,async b=>{
+   const d=await jget(`${b}/api/v1/videos/${id}?local=true`,10000);
+   const v=(d.formatStreams||[]).map(s=>({url:s.url,h:parseInt(s.qualityLabel)||0}));
+   const a=(d.adaptiveFormats||[]).filter(s=>(s.type||'').startsWith('audio')).sort((x,y)=>y.bitrate-x.bitrate);
+   if(!v.length&&!a.length)throw new Error('empty');
+   return{title:d.title,author:d.author,dur:d.lengthSeconds,video:v,audio:a[0]&&a[0].url,rel:invRel(d)}})},
+ {id:'pub',name:'Public servers via Worker',on:()=>S.fallback&&!tokenRejected,run:async id=>fixUrls(await jget(api('pub',{id}),25000))},
+ {id:'custom',name:'Custom converter',on:()=>S.fallback&&!!S.custom,run:async id=>{
+   const d=await jget(S.custom.replace('{url}',encodeURIComponent('https://www.youtube.com/watch?v='+id)).replace('{id}',id),20000);
+   const u=d.url||d.link||d.download;if(!u)throw new Error('no link in response');
+   return{title:d.title||'',author:d.author||'',video:[{url:u,h:720}],audio:u}}},
+ // Last resort: browser BotGuard attestation -> Worker MWEB player with a PO token.
+ {id:'pot',name:'Browser attestation (PO token)',on:()=>S.pot!==false&&!tokenRejected,run:async id=>{
+   if(Date.now()-potFailedAt<300000)throw new Error('skipped: attestation failed less than 5 minutes ago');
+   let pot;
+   try{pot=await withTimeout(mintBrowserPoToken(id),25000,'Attestation')}
+   catch(e){potFailedAt=Date.now();throw e}
+   const r=await withTimeout(fetch(api('streams'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,pot}),credentials:'same-origin',cache:'no-store'}),25000,'Worker stream request');
+   const d=await r.json();
+   if(!r.ok)throw new Error((d&&d.error)||('HTTP '+r.status));
+   return fixUrls(d)}},
+];
 async function streams(id){
-  let last, browserPoError = '';
-  // Prefer a video-bound MWEB GVS PO token generated in the user's browser runtime.
-  try {
-    msg('Preparing browser attestation for direct playback…');
+  const fails=[];tokenRejected=false;
+  for(const m of STREAM_METHODS){
+    if(!m.on())continue;
     const t0=performance.now();
-    const pot = await mintBrowserPoToken(id);
-    plog('pot','browser BotGuard mint',true,performance.now()-t0,'');
-    const response = await fetch(api('streams'), {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ id, pot }),
-      credentials: 'same-origin', cache: 'no-store'
-    });
-    const d = await response.json();
-    plog('http','worker POST /api/streams (with PO token)',response.ok,performance.now()-t0,response.ok?('video formats '+((d&&d.video)||[]).length):((d&&d.error)||response.status));
-    if (!response.ok) throw new Error((d && d.error) || ('HTTP ' + response.status));
-    const f=u=>/^https?:/.test(u)?u:base()+u;
-    return {...d,video:(d.video||[]).map(x=>({...x,url:f(x.url)})),audio:d.audio&&f(d.audio)};
-  } catch(e) {
-    last = e;
-    browserPoError = conciseError(e);
-    plog('pot','PO path failed',false,0,browserPoError);
-    console.warn('[PTTube] Browser MWEB GVS PO extraction failed:', browserPoError);
+    try{
+      msg('Trying: '+m.name+'…');
+      const d=await m.run(id);
+      if(!d||(!(d.video&&d.video.length)&&!d.audio))throw new Error('no playable streams');
+      plog('src',m.name,true,performance.now()-t0,'');msg('');
+      return{...d,extractionClient:d.extractionClient||m.name,method:m.name};
+    }catch(e){
+      const c=conciseError(e);fails.push(m.name+': '+c);
+      plog('src',m.name,false,performance.now()-t0,c);console.warn('[PTTube] '+m.name+' failed:',c);
+    }
   }
-  for(let t=0;t<2;t++){
-    try{const d=await jget(api('streams',{id}),20000);const f=u=>/^https?:/.test(u)?u:base()+u;
-      return{...d,video:(d.video||[]).map(x=>({...x,url:f(x.url)})),audio:d.audio&&f(d.audio)}}catch(e){last=e;if(/401|token/i.test(e.message||''))break;await new Promise(r=>setTimeout(r,400))}
-  }
-  if(!S.fallback) throw new Error((browserPoError ? 'Browser attestation / MWEB GVS PO failed: ' + browserPoError + ' | ' : '') + conciseError(last));
-  if(S.fallback&&S.custom){try{
-    const d=await jget(S.custom.replace('{url}',encodeURIComponent('https://www.youtube.com/watch?v='+id)).replace('{id}',id),20000);
-    const u=d.url||d.link||d.download;if(u)return{title:d.title||'',author:d.author||'',video:[{url:u,h:720}],audio:u}}catch(e){}}
-  try{return await firstOk(pub(S.piped),async b=>{
-    const d=await jget(`${b}/streams/${id}`);
-    const v=(d.videoStreams||[]).filter(s=>!s.videoOnly&&s.url).map(s=>({url:s.url,h:parseInt(s.quality)||0}));
-    const a=(d.audioStreams||[]).filter(s=>s.url).sort((x,y)=>y.bitrate-x.bitrate);
-    const am=a.find(s=>/mp4|m4a/.test(s.mimeType||''))||a[0];
-    if(!v.length&&!am)throw new Error('empty');
-    return{title:d.title,author:d.uploader,dur:d.duration,video:v,audio:am&&am.url,hls:d.hls,rel:pipedRel(d)}})}
-  catch(e){return await firstOk(pub(S.inv),async b=>{
-    const d=await jget(`${b}/api/v1/videos/${id}?local=true`);
-    const v=(d.formatStreams||[]).map(s=>({url:s.url,h:parseInt(s.qualityLabel)||0}));
-    const a=(d.adaptiveFormats||[]).filter(s=>(s.type||'').startsWith('audio')).sort((x,y)=>y.bitrate-x.bitrate);
-    return{title:d.title,author:d.author,dur:d.lengthSeconds,video:v,audio:a[0]&&a[0].url,rel:invRel(d)}})}
+  if(tokenRejected)fails.push('(the built-in server rejected the access token; check Settings)');
+  if(!S.fallback)fails.push('(public fallback servers are turned off in Settings)');
+  throw new Error(fails.join(' | ')||'No stream sources are enabled');
 }
 
 /* ---------- browser diagnostics (no credentials or cookies collected) ---------- */
@@ -874,7 +903,7 @@ function openSet(){
   $('#s_theme').value=S.theme;const e=S.edu;
   $('#e_on').checked=e.on;$('#e_shorts').checked=e.shorts;$('#e_only').checked=e.only;
   $('#e_block').value=e.block;$('#e_allow').value=e.allow;$('#e_max').value=e.max;$('#e_pin').value=e.pin;
-  $('#s_piped').value=S.piped.join('\n');$('#s_inv').value=S.inv.join('\n');$('#s_custom').value=S.custom;$('#s_server').value=S.server;$('#s_token').value=S.token;$('#s_fb').checked=S.fallback;
+  $('#s_piped').value=S.piped.join('\n');$('#s_inv').value=S.inv.join('\n');$('#s_custom').value=S.custom;$('#s_server').value=S.server;$('#s_token').value=S.token;$('#s_fb').checked=S.fallback;$('#s_pot').checked=S.pot!==false;
   $('#dlg').showModal();
 }
 $('#bset').onclick=openSet;$('#s_close').onclick=()=>$('#dlg').close();
@@ -883,7 +912,7 @@ $('#s_save').onclick=()=>{
   S.theme=$('#s_theme').value;
   S.edu={on:$('#e_on').checked,shorts:$('#e_shorts').checked,only:$('#e_only').checked,block:$('#e_block').value,allow:$('#e_allow').value,max:+$('#e_max').value||0,pin:$('#e_pin').value};
   const L=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
-  S.piped=L('#s_piped');S.inv=L('#s_inv');S.custom=$('#s_custom').value.trim();S.server=$('#s_server').value.trim();S.token=$('#s_token').value;S.fallback=$('#s_fb').checked;
+  S.piped=L('#s_piped');S.inv=L('#s_inv');S.custom=$('#s_custom').value.trim();S.server=$('#s_server').value.trim();S.token=$('#s_token').value;S.fallback=$('#s_fb').checked;S.pot=$('#s_pot').checked;
   saveS();applyTheme();$('#dlg').close();if(results.length)renderGrid(results,$('#gt').textContent);
 };
 $('#dlg').addEventListener('close',applyTheme);
