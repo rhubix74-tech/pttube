@@ -217,7 +217,7 @@ textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
   </div>
 </dialog>
 
-<div id="shorts" role="dialog" aria-label="Shorts"><button id="sh_close" title="Close (Esc)">✕</button><div id="sh_hint">↑ ↓ or swipe · Space pause · M sound · L save · Esc close</div><div id="sh_nav"><button id="sh_up" title="Previous">▲</button><button id="sh_down" title="Next">▼</button></div><div id="sh_list"></div></div>
+<div id="shorts" role="dialog" aria-label="Shorts"><button id="sh_close" title="Close (Esc)">✕</button><div id="sh_hint">↑ ↓ or swipe · Space pause · M sound · L save · X not interested · Esc close</div><div id="sh_nav"><button id="sh_up" title="Previous">▲</button><button id="sh_down" title="Next">▼</button></div><div id="sh_list"></div></div>
 <div id="fakecrash"></div>
 <dialog id="khelp"><h3 style="margin:0 0 10px">Keyboard shortcuts</h3><table>
 <tr><td><kbd>Space</kbd> / <kbd>K</kbd></td><td>Play / pause</td></tr>
@@ -1096,7 +1096,7 @@ function shAdd(items){
     const d=document.createElement('div');d.className='sh';d.dataset.i=n;
     d.innerHTML=`<div class="sh_box"><video playsinline loop preload="none" poster="${esc(it.thumb)}" referrerpolicy="no-referrer"></video><div class="sh_st">Loading…</div><div class="sh_pb"><i></i></div>
       <div class="sh_info"><b>${esc(it.title)}</b><span>${esc(it.author)}</span></div>
-      <div class="sh_act"><button data-a="save" class="${isSaved(it.id)?'on':''}" title="Save to library (L)">${isSaved(it.id)?'♥':'♡'}</button><button data-a="snd" title="Sound (M)">${sh.muted?'🔇':'🔊'}</button><button data-a="watch" title="Open in the full player">▶</button><button data-a="copy" title="Copy link">🔗</button></div></div>`;
+      <div class="sh_act"><button data-a="save" class="${isSaved(it.id)?'on':''}" title="Save to library (L)">${isSaved(it.id)?'♥':'♡'}</button><button data-a="snd" title="Sound (M)">${sh.muted?'🔇':'🔊'}</button><button data-a="nope" title="Not interested: show less like this (X)">🚫</button><button data-a="watch" title="Open in the full player">▶</button><button data-a="copy" title="Copy link">🔗</button></div></div>`;
     const vd=d.querySelector('video'),st=d.querySelector('.sh_st'),pb=d.querySelector('.sh_pb i');
     vd.onplaying=()=>{st.style.display='none'};
     vd.onwaiting=()=>{if(!vd.paused){st.textContent='Loading…';st.style.display=''}};
@@ -1134,7 +1134,9 @@ function shPlay(i){
   vd.play().catch(()=>{if(!vd.muted){sh.muted=true;shSnd();vd.play().catch(()=>{})}});
 }
 function shActivate(i){
-  if(i===sh.active)return;{const prev=shL().children[sh.active];if(prev&&prev.classList.contains('sh'))shRecord(prev)}sh.active=i;
+  if(i===sh.active)return;const was=sh.active;{const prev=shL().children[was];if(prev&&prev.classList.contains('sh'))shRecord(prev)}sh.active=i;
+  {const cand=sh.items[i];const nxt=shL().children[i+1];
+   if(cand&&i>was&&was>=0&&intScore(cand)<-8&&nxt&&nxt.classList.contains('sh')){const el=shL().children[i];if(el)el._rec=true;setTimeout(()=>shGo(1),0);return}}
   [...shL().children].forEach((el,j)=>{if(j===i||!el.classList.contains('sh'))return;const vd=el.querySelector('video');vd.pause();
     if(Math.abs(j-i)>2&&vd.getAttribute('src')){vd.removeAttribute('src');vd.load();el._loaded=false;el._err=false}});
   const p=shLoad(i);if(p)p.then(()=>shPlay(i));
@@ -1144,6 +1146,13 @@ function shActivate(i){
 function shSnd(){shL().querySelectorAll('.sh').forEach(el=>{el.querySelector('video').muted=sh.muted;el.querySelector('[data-a=snd]').textContent=sh.muted?'🔇':'🔊'})}
 function shGo(d){const el=shL().children[Math.max(0,sh.active)+d];if(el&&el.classList.contains('sh'))el.scrollIntoView({behavior:'smooth'})}
 function shToggle(){const el=shL().children[sh.active];if(!el||!el.classList.contains('sh'))return;const vd=el.querySelector('video');if(vd.paused)vd.play().catch(()=>{});else vd.pause()}
+function shNope(el){
+  if(!el||!el.classList.contains('sh'))return;const it=sh.items[+el.dataset.i];if(!it||el._nope)return;
+  el._nope=true;el._rec=true;intBump(it,-5);
+  const st=el.querySelector('.sh_st');st.textContent='Got it. Showing less like this.';st.style.display='';
+  const vd=el.querySelector('video');vd.pause();
+  setTimeout(()=>shGo(1),700);
+}
 function shSave(el){
   const it=sh.items[+el.dataset.i],k=D.favs.findIndex(f=>f.id===it.id);
   k>=0?D.favs.splice(k,1):D.favs.push({id:it.id,title:it.title,author:it.author,dur:it.dur,thumb:it.thumb});
@@ -1163,6 +1172,7 @@ shL().addEventListener('click',e=>{
   const el=e.target.closest('.sh');if(!el)return;const a=e.target.closest('button')?.dataset.a;
   if(a==='save')shSave(el);
   else if(a==='snd'){sh.muted=!sh.muted;shSnd();const vd=el.querySelector('video');if(!sh.muted&&vd.paused&&+el.dataset.i===sh.active)vd.play().catch(()=>{})}
+  else if(a==='nope')shNope(el);
   else if(a==='watch'){const it=sh.items[+el.dataset.i];intBump(it,2);closeShorts();play({...it});scrollTo({top:0,behavior:'smooth'})}
   else if(a==='copy'){const b=e.target.closest('button'),u='https://youtu.be/'+sh.items[+el.dataset.i].id;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).catch(()=>{}).finally(()=>{b.textContent='✓';setTimeout(()=>b.textContent='🔗',1200)})}
   else if(e.target.tagName==='VIDEO')shToggle();
@@ -1176,6 +1186,7 @@ document.addEventListener('keydown',e=>{
   else if(k===' ')shToggle();
   else if(k==='m'||k==='M'){sh.muted=!sh.muted;shSnd();if(!sh.muted)shPlay(sh.active)}
   else if(k==='l'||k==='L'){const el=shL().children[sh.active];if(el&&el.classList.contains('sh'))shSave(el)}
+  else if(k==='x'||k==='X')shNope(shL().children[sh.active]);
   else used=false;
   e.stopPropagation();if(used)e.preventDefault();
 },true);
