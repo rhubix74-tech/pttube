@@ -2,6 +2,8 @@
 // Static page is served from ./public (see wrangler.jsonc); this handles /api/*.
 //   /api/ping
 //   /api/search?q=...                 -> [{id,title,author,dur,thumb}]
+//   /api/related?id=...               -> [{id,title,author,dur,thumb}]  (feed: videos related to id)
+//   /api/pub?id=...                   -> same shape, via public Piped/Invidious servers queried from the Worker
 //   /api/streams?id=...               -> {title,author,dur,video:[{url,h}],audio}
 //   /api/proxy?u=...                  -> streams a media URL (Range supported)
 //   /api/download?id=...&type=mp3|mp4 -> file download (audio is saved as .m4a; Workers can't run ffmpeg)
@@ -43,7 +45,7 @@ async function innertube(endpoint, body, client, ua) {
   const r = await fetch(`${IT}/${endpoint}?prettyPrint=false`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ context: client.clientName === 'TVHTML5_SIMPLY_EMBEDDED_PLAYER' ? { client, thirdParty: { embedUrl: 'https://www.youtube.com/' } } : { client: clientContext }, ...body }),
+    body: JSON.stringify({ context: (client.clientName === 'TVHTML5_SIMPLY_EMBEDDED_PLAYER' || client.clientName === 'WEB_EMBEDDED_PLAYER') ? { client, thirdParty: { embedUrl: 'https://www.youtube.com/' } } : { client: clientContext }, ...body }),
   });
   if (!r.ok) throw new Error('YouTube answered ' + r.status);
   return r.json();
@@ -71,6 +73,44 @@ async function search(q) {
   return out;
 }
 
+// Related videos for the "Up next" feed. Uses the WEB client's `next` endpoint (same family as search).
+// Handles both the older compactVideoRenderer and the newer lockupViewModel result shapes.
+async function related(id) {
+  if (!/^[\w-]{11}$/.test(id || '')) throw new Error('bad id');
+  const d = await innertube('next', { videoId: id }, WEB);
+  const out = [], seen = new Set([id]);
+  const push = (v) => {
+    if (!v || !/^[\w-]{11}$/.test(v.id || '') || seen.has(v.id) || !v.title) return;
+    seen.add(v.id);
+    out.push({ ...v, thumb: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg` });
+  };
+  const badge = (o) => {
+    if (!o || typeof o !== 'object') return '';
+    if (o.thumbnailBadgeViewModel && typeof o.thumbnailBadgeViewModel.text === 'string') return o.thumbnailBadgeViewModel.text;
+    for (const k in o) { const r = badge(o[k]); if (r) return r; }
+    return '';
+  };
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return;
+    if (n.compactVideoRenderer && n.compactVideoRenderer.videoId) {
+      const v = n.compactVideoRenderer;
+      push({ id: v.videoId, title: text(v.title), author: text(v.longBylineText || v.shortBylineText), dur: secs(text(v.lengthText)) });
+      return;
+    }
+    const lv = n.lockupViewModel;
+    if (lv && lv.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO' && lv.contentId) {
+      const md = (lv.metadata && lv.metadata.lockupMetadataViewModel) || {};
+      const rows = (md.metadata && md.metadata.contentMetadataViewModel && md.metadata.contentMetadataViewModel.metadataRows) || [];
+      const part = rows[0] && rows[0].metadataParts && rows[0].metadataParts[0];
+      push({ id: lv.contentId, title: (md.title && md.title.content) || '', author: (part && part.text && part.text.content) || '', dur: secs(badge(lv.contentImage)) });
+      return;
+    }
+    for (const k in n) walk(n[k]);
+  };
+  walk(d);
+  return out.slice(0, 30);
+}
+
 const CLIENTS = [
   [MWEB, MWEB_UA],
   [{ clientName: 'ANDROID_VR', clientVersion: '1.60.19', deviceMake: 'Oculus', deviceModel: 'Quest 3', androidSdkVersion: 32, osName: 'Android', osVersion: '12L', hl: 'en', gl: 'US' },
@@ -79,6 +119,10 @@ const CLIENTS = [
   [{ clientName: 'IOS', clientVersion: '20.10.4', deviceMake: 'Apple', deviceModel: 'iPhone16,2', osName: 'iPhone', osVersion: '18.3.2.22D82', hl: 'en', gl: 'US' },
    'com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)'],
   [{ clientName: 'TVHTML5_SIMPLY_EMBEDDED_PLAYER', clientVersion: '2.0', hl: 'en', gl: 'US' },
+   'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version'],
+  [{ clientName: 'WEB_EMBEDDED_PLAYER', clientVersion: '1.20260901.00.00', hl: 'en', gl: 'US' },
+   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'],
+  [{ clientName: 'TVHTML5', clientVersion: '7.20260901.08.00', hl: 'en', gl: 'US' },
    'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version'],
 ];
 
@@ -165,7 +209,8 @@ async function streams(id, poToken = '') {
 
   // Retain the prior clients as fallback diagnostics; do not silently claim
   // that their returned media URLs are guaranteed to work.
-  for (const [client, ua] of CLIENTS.filter(([c]) => c.clientName !== 'MWEB')) {
+  const ORDER = [...CLIENTS.filter(([c]) => c.clientName !== 'MWEB'), ...CLIENTS.filter(([c]) => c.clientName === 'MWEB')];
+  for (const [client, ua] of ORDER) {
     try {
       const d = await innertube('player', {
         videoId: id,
@@ -202,6 +247,75 @@ async function streams(id, poToken = '') {
   throw new Error(errs.join(' | '));
 }
 
+
+
+// Public Piped / Invidious servers, queried from the Worker (no browser CORS limits).
+// Their media URLs are meant for browsers, so they are returned as-is, not wrapped by /api/proxy.
+const PUB_PIPED = ['https://pipedapi.kavin.rocks', 'https://pipedapi-libre.kavin.rocks', 'https://pipedapi.adminforge.de', 'https://api.piped.private.coffee', 'https://pipedapi.drgns.space', 'https://pipedapi.ducks.party', 'https://piped-api.codespace.cz', 'https://pipedapi.reallyaweso.me'];
+const PUB_INV = ['https://inv.nadeko.net', 'https://invidious.nerdvpn.de', 'https://yt.chocolatemoo53.com', 'https://invidious.tiekoetter.com'];
+
+async function pubStreams(id) {
+  if (!/^[\w-]{11}$/.test(id || '')) throw new Error('bad id');
+  const get = async (url) => {
+    const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0', accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(new URL(url).host + ' ' + r.status);
+    return r.json();
+  };
+  const jobs = [
+    ...PUB_PIPED.map((b) => async () => {
+      const d = await get(`${b}/streams/${id}`);
+      const v = (d.videoStreams || []).filter((s) => !s.videoOnly && s.url).map((s) => ({ url: s.url, h: parseInt(s.quality) || 0 }));
+      const a = (d.audioStreams || []).filter((s) => s.url).sort((x, y) => y.bitrate - x.bitrate);
+      const am = a.find((s) => /mp4|m4a/.test(s.mimeType || '')) || a[0];
+      if (!v.length && !am) throw new Error('empty');
+      return { title: d.title, author: d.uploader, dur: d.duration, video: v, audio: am && am.url, extractionClient: 'Public Piped via Worker' };
+    }),
+    ...PUB_INV.map((b) => async () => {
+      const d = await get(`${b}/api/v1/videos/${id}?local=true`);
+      const v = (d.formatStreams || []).map((s) => ({ url: s.url, h: parseInt(s.qualityLabel) || 0 }));
+      const a = (d.adaptiveFormats || []).filter((s) => (s.type || '').startsWith('audio')).sort((x, y) => y.bitrate - x.bitrate);
+      if (!v.length && !a.length) throw new Error('empty');
+      return { title: d.title, author: d.author, dur: d.lengthSeconds, video: v, audio: a[0] && a[0].url, extractionClient: 'Public Invidious via Worker' };
+    }),
+  ];
+  try { return await Promise.any(jobs.map((j) => j())); }
+  catch (e) { throw new Error('no public server answered: ' + (e.errors || []).slice(0, 3).map((x) => x.message).join('; ')); }
+}
+
+
+// Diagnostics: which Cloudflare data center served this request, what each YouTube client answered,
+// whether a returned media URL is fetchable, and which public servers are up. Open /api/diag?k=TOKEN
+async function diag(req, id) {
+  const cf = req.cf || {};
+  const out = { time: new Date().toISOString(), colo: cf.colo || '?', country: cf.country || '?', video: id, clients: [], media: null, public: [] };
+  if (!/^[\w-]{11}$/.test(id || '')) throw new Error('bad id');
+  let sample = null;
+  for (const [client, ua] of CLIENTS) {
+    const t0 = Date.now();
+    try {
+      const d = await innertube('player', { videoId: id, contentCheckOk: true, racyCheckOk: true }, client, ua);
+      const ps = d.playabilityStatus || {}, sd = d.streamingData || {};
+      const f = (sd.formats || []).concat(sd.adaptiveFormats || []);
+      const direct = f.filter((x) => x.url);
+      out.clients.push({ client: client.clientName, status: ps.status || '?', reason: ps.reason || '', formats: f.length, directUrls: direct.length, sabrOnly: !!sd.serverAbrStreamingUrl && !direct.length, ms: Date.now() - t0 });
+      if (!sample && direct.length) sample = { url: direct[0].url, ua, client: client.clientName };
+    } catch (e) { out.clients.push({ client: client.clientName, error: String((e && e.message) || e).slice(0, 120), ms: Date.now() - t0 }); }
+  }
+  if (sample) {
+    const t0 = Date.now();
+    try {
+      const r = await fetch(sample.url, { headers: { 'user-agent': sample.ua, range: 'bytes=0-1' } });
+      out.media = { client: sample.client, status: r.status, ms: Date.now() - t0, urlParams: [...new URL(sample.url).searchParams.keys()].filter((k) => ['ip', 'pot', 'c', 'expire', 'sig', 'n'].includes(k)) };
+    } catch (e) { out.media = { client: sample.client, error: String((e && e.message) || e).slice(0, 120) }; }
+  }
+  const probes = [...PUB_PIPED.map((b) => ['piped', b, `${b}/streams/${id}`]), ...PUB_INV.map((b) => ['invidious', b, `${b}/api/v1/videos/${id}?local=true`])];
+  out.public = await Promise.all(probes.map(async ([kind, b, url]) => {
+    const t0 = Date.now();
+    try { const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(8000) }); return { kind, host: new URL(b).host, status: r.status, ms: Date.now() - t0 }; }
+    catch (e) { return { kind, host: new URL(b).host, error: String((e && e.message) || e).slice(0, 80), ms: Date.now() - t0 }; }
+  }));
+  return out;
+}
 
 // Browser-side BotGuard bridge. The browser executes the attestation VM;
 // this Worker relays only narrowly allow-listed challenge/GenerateIT calls.
@@ -324,6 +438,9 @@ const handleObj = {
       if (u.pathname === '/api/ping') return json(200, { ok: true });
       if (u.pathname === '/api/bg-proxy') return await bgProxy(req);
       if (u.pathname === '/api/search') return json(200, await search(u.searchParams.get('q') || ''));
+      if (u.pathname === '/api/diag') return json(200, await diag(req, u.searchParams.get('id') || 'HwAPLk_sQ3w'));
+      if (u.pathname === '/api/pub') return json(200, await pubStreams(u.searchParams.get('id')));
+      if (u.pathname === '/api/related') return json(200, await related(u.searchParams.get('id')));
       if (u.pathname === '/api/streams') {
         let streamArgs = {
           id: u.searchParams.get('id'),
@@ -362,8 +479,12 @@ const handleObj = {
           if (!best) throw new Error('No video stream available');
           return await media(req, best.url, s.userAgent, { 'content-disposition': `attachment; filename*=UTF-8''${name}.mp4` });
         }
-        if (!s.audio) throw new Error('No audio stream available');
-        return await media(req, s.audio, s.userAgent, { 'content-disposition': `attachment; filename*=UTF-8''${name}.m4a` });
+        const lo = [...s.video].sort((a, b) => (a.h || 9999) - (b.h || 9999))[0];
+        if (!s.audio && !lo) throw new Error('No audio stream available');
+        let res = s.audio ? await media(req, s.audio, s.userAgent, { 'content-disposition': `attachment; filename*=UTF-8''${name}.m4a` }) : null;
+        // Audio-only URLs are often refused (403); the muxed stream still carries the audio.
+        if ((!res || res.status >= 400) && lo) res = await media(req, lo.url, s.userAgent, { 'content-disposition': `attachment; filename*=UTF-8''${name}.m4a` });
+        return res;
       }
       return json(404, { error: 'not found' });
     } catch (e) {
