@@ -124,6 +124,7 @@ textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
 .cmh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.cmh b{font-size:13px}.cmh span{color:var(--mu);font-size:12px}
 .cmt{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 2px}.cmf{color:var(--mu);font-size:12px}
 #cmtm{margin:4px 0 8px}.cmro{display:block;color:var(--mu);opacity:.6;font-size:11px;margin-top:6px}
+.sh_tag{display:block;font-style:normal;font-size:11px;opacity:.8;margin-top:3px}
 </style>
 </head>
 <body>
@@ -1043,7 +1044,7 @@ $('#cmtm').onclick=()=>cmtLoad(true);
 
 /* ---------- shorts mode ---------- */
 const SH_TOPICS=['shorts','funny shorts','satisfying shorts','cars shorts','science shorts','cooking shorts','gaming shorts','animals shorts','art shorts','music shorts','sports shorts','life hacks shorts'];
-const sh={items:[],seen:new Set(),active:-1,loading:false,muted:false,autoMuted:false,io:null};
+const sh={items:[],seen:new Set(),active:-1,loading:false,muted:false,autoMuted:false,io:null,recent:{}};
 /* ---------- adaptive Shorts: learns interests from what you watch, skip and save (kept in this browser) ---------- */
 const STOP=new Set('the a an and or of to in on for with is it this that you your my me i we at by from how what why when who are was be as not but all new best funny shorts short video videos official full part vs can do does so if no yes just get got out up one more most very will would our they them their its into than then there these those been have has had about over after before'.split(' '));
 let INT={};try{INT=JSON.parse(localStorage.getItem('pt_int')||'{}')||{}}catch(e){}
@@ -1052,22 +1053,72 @@ const itemTerms=it=>{const t=new Set();
   String(it.title||'').toLowerCase().replace(/#([\w]+)/g,(m,x)=>{if(!STOP.has(x))t.add(x);return' '}).replace(/[^a-z0-9À-￿ ]+/g,' ').split(/\s+/).forEach(w=>{if(w.length>2&&!STOP.has(w)&&!/^\d+$/.test(w))t.add(w)});
   if(it.author)t.add('@'+String(it.author).toLowerCase());
   return[...t].slice(0,12)};
-function intBump(it,d){if(!it||!d)return;for(const k in INT)INT[k]*=.995;itemTerms(it).forEach(t=>{INT[t]=(INT[t]||0)+(t[0]==='@'?d*1.5:d)});saveInt()}
+function intBump(it,d){if(!it||!d)return;for(const k in INT)INT[k]*=.995;itemTerms(it).forEach(t=>{INT[t]=Math.max(-12,Math.min(12,(INT[t]||0)+(t[0]==='@'?d*1.5:d)))});saveInt()}
 function intSeed(){if(Object.keys(INT).length)return;D.favs.slice(0,40).forEach(f=>intBump(f,1.5));D.history.slice(0,40).forEach(f=>intBump(f,.6))}
 const intScore=it=>itemTerms(it).reduce((a,t)=>a+(INT[t]||0),0);
-function intQueries(n){
-  const pos=Object.entries(INT).filter(([,v])=>v>=1.5).sort((a,b)=>b[1]-a[1]).slice(0,10);
-  const qs=[];
-  const fromInt=pos.length>=2?Math.min(n-1,2):0;
-  for(let i=0;i<fromInt;i++){
-    const tot=pos.reduce((a,[,v])=>a+v,0);let r=Math.random()*tot,pick=pos[0];
-    for(const p of pos){r-=p[1];if(r<=0){pick=p;break}}
-    let q=pick[0][0]==='@'?pick[0].slice(1):pick[0];
-    if(Math.random()<.4){const o=pos[Math.random()*pos.length|0][0];if(o!==pick[0]&&o[0]!=='@'&&pick[0][0]!=='@')q+=' '+o}
-    qs.push(q+' shorts');
+/* topic map: keywords that signal interest, searches to run, and neighbouring topics to explore */
+const TOPICS=[
+ {n:'cars',k:['car','cars','drift','drifting','supercar','tuning','jdm','nascar','racing','engine','mustang','porsche','bmw'],q:['car mods','drifting','supercars','car restoration','car reviews'],rel:['motorcycles','mechanics','racing sports','engineering']},
+ {n:'motorcycles',k:['motorcycle','bike','biker','moto','ducati','yamaha','kawasaki','dirtbike'],q:['motorcycle tricks','dirt bike','motorcycle rides'],rel:['cars','mechanics','extreme sports']},
+ {n:'mechanics',k:['repair','mechanic','diy','fix','garage','tools','welding','machining'],q:['mechanic tips','welding projects','machining satisfying','repair hacks'],rel:['cars','woodworking','engineering']},
+ {n:'dogs',k:['dog','dogs','puppy','retriever','husky','corgi','doggo'],q:['funny dogs','puppies','dog training','dog rescue'],rel:['cats','wildlife','farm animals']},
+ {n:'cats',k:['cat','cats','kitten','kitty'],q:['funny cats','kittens','cat reactions'],rel:['dogs','wildlife','pets']},
+ {n:'wildlife',k:['wildlife','animal','animals','lion','bear','shark','snake','bird','eagle','ocean'],q:['wildlife encounters','animal facts','ocean creatures','birds'],rel:['dogs','science','nature']},
+ {n:'cooking',k:['recipe','cooking','chef','food','kitchen','pasta','steak','pizza','burger'],q:['easy recipes','chef techniques','street food','cooking hacks'],rel:['baking','food science','restaurants']},
+ {n:'baking',k:['baking','bread','cake','dessert','cookie','pastry','chocolate'],q:['baking recipes','cake decorating','bread making'],rel:['cooking','food science','satisfying']},
+ {n:'food science',k:['science','chemistry','physics','experiment','reaction'],q:['food science','cooking chemistry','kitchen experiments'],rel:['science','cooking','baking']},
+ {n:'science',k:['science','space','nasa','physics','chemistry','experiment','universe','planet','astronomy'],q:['science facts','space exploration','physics experiments','astronomy'],rel:['engineering','nature','technology']},
+ {n:'engineering',k:['engineering','engineer','build','machine','robot','invention','mechanical'],q:['engineering marvels','robots','cool inventions','how things work'],rel:['science','technology','mechanics']},
+ {n:'technology',k:['tech','phone','iphone','android','gadget','ai','computer','pc','coding'],q:['tech tips','gadgets','ai tools','pc builds'],rel:['gaming','engineering','science']},
+ {n:'gaming',k:['gaming','game','minecraft','fortnite','roblox','gameplay','speedrun','valorant'],q:['gaming clips','speedruns','minecraft','game tips'],rel:['technology','esports','comedy']},
+ {n:'comedy',k:['funny','comedy','prank','joke','skit','meme','fails'],q:['comedy skits','funny fails','stand up clips','relatable humor'],rel:['gaming','animals','music']},
+ {n:'music',k:['music','song','guitar','piano','drums','singer','cover','beat','rap','dj'],q:['guitar covers','piano','singing','drum covers','music production'],rel:['dance','comedy','instruments']},
+ {n:'dance',k:['dance','dancing','choreo','dancer'],q:['dance challenges','choreography','street dance'],rel:['music','fitness','comedy']},
+ {n:'sports',k:['basketball','nba','soccer','football','nfl','goals','highlights','sports','athlete'],q:['sports highlights','basketball plays','soccer skills','athlete training'],rel:['fitness','extreme sports','racing sports']},
+ {n:'racing sports',k:['f1','formula','racing','motorsport','lap'],q:['formula 1','motorsport moments','racing highlights'],rel:['cars','sports','engineering']},
+ {n:'extreme sports',k:['skate','skateboard','surf','snowboard','parkour','bmx','climbing','extreme'],q:['skateboarding','parkour','snowboarding','rock climbing'],rel:['sports','motorcycles','fitness']},
+ {n:'fitness',k:['workout','gym','fitness','training','exercise','bodybuilding','stretch','yoga'],q:['workout tips','gym motivation','mobility stretches','calisthenics'],rel:['sports','dance','health']},
+ {n:'art',k:['art','drawing','painting','sketch','artist','illustration','sculpture'],q:['drawing timelapse','painting tutorial','digital art','sculpting'],rel:['crafts','design','satisfying']},
+ {n:'crafts',k:['craft','woodworking','carpentry','diy','handmade','resin','knitting','pottery','ceramic'],q:['woodworking projects','pottery','resin art','handmade crafts'],rel:['art','mechanics','satisfying']},
+ {n:'satisfying',k:['satisfying','asmr','oddly','relaxing','smooth','cleaning'],q:['oddly satisfying','asmr','satisfying cleaning','smooth cuts'],rel:['crafts','baking','art']},
+ {n:'nature',k:['nature','forest','mountain','hiking','camping','waterfall','travel','landscape'],q:['nature scenery','camping','hiking views','travel moments'],rel:['wildlife','science','travel']},
+ {n:'travel',k:['travel','trip','vlog','city','tokyo','japan','paris','tour'],q:['travel vlog','japan','city tours','hidden gems'],rel:['nature','cooking','history']},
+ {n:'history',k:['history','war','ancient','empire','historical','museum','medieval'],q:['history facts','ancient history','historical mysteries'],rel:['science','travel','geography']},
+ {n:'life hacks',k:['hack','hacks','tips','trick','tricks','lifehack','organize'],q:['life hacks','useful tips','home hacks','money tips'],rel:['crafts','technology','cooking']},
+];
+const TOPIC_BY={};TOPICS.forEach(t=>TOPIC_BY[t.n]=t);
+const topicAff=t=>t.k.reduce((a,w)=>a+Math.max(0,INT[w]||0),0)+Math.max(0,INT[t.n]||0);
+const topicNeg=t=>t.k.reduce((a,w)=>a+Math.min(0,INT[w]||0),0);
+const pickW=(arr,wf)=>{const tot=arr.reduce((a,x)=>a+wf(x),0);if(tot<=0)return arr[Math.random()*arr.length|0];let r=Math.random()*tot;for(const x of arr){r-=wf(x);if(r<=0)return x}return arr[arr.length-1]};
+function intPlan(n){
+  // topics served recently count against a topic, so one favourite cannot take over the feed
+  for(const k in sh.recent)sh.recent[k]*=.6;
+  const aff=TOPICS.map(t=>({t,a:topicAff(t),neg:topicNeg(t)}));
+  const liked=aff.filter(x=>x.a>=1.5&&x.neg>-6).sort((a,b)=>b.a-a.a).slice(0,6);
+  const plan=[],usedT=new Set();
+  const add=(t,explore,q)=>{if(!t||usedT.has(t.n))return false;usedT.add(t.n);sh.recent[t.n]=(sh.recent[t.n]||0)+1;
+    plan.push({q:q||t.q[Math.random()*t.q.length|0],topic:t.n,explore});return true};
+  if(liked.length){
+    const slots=Math.min(liked.length,n-1);
+    for(let i=0;i<slots;i++){
+      const c=liked.filter(x=>!usedT.has(x.t.n));if(!c.length)break;
+      const x=pickW(c,y=>y.a/(1+2*(sh.recent[y.t.n]||0)));
+      // sometimes use a specific learned term (a channel or word) instead of the broad topic search
+      const spec=Object.entries(INT).filter(([w,v])=>v>=2.5&&x.t.k.concat([x.t.n]).includes(w.replace(/^@/,''))||(w[0]==='@'&&v>=3&&Math.random()<.15)).slice(0,1)[0];
+      if(spec&&Math.random()<.3)add(x.t,false,(spec[0][0]==='@'?spec[0].slice(1):spec[0])+' shorts');else add(x.t,false);
+    }
+    // exploration: a neighbouring topic of something you like, one you haven't been shown recently
+    const cand=[];
+    liked.forEach(x=>x.t.rel.forEach(r=>{const t=TOPIC_BY[r];if(t&&!usedT.has(t.n)&&topicNeg(t)>-4)cand.push({t,w:x.a/(1+3*(sh.recent[t.n]||0))+.3})}));
+    if(cand.length&&Math.random()<.45)add(pickW(cand,c=>c.w).t,true);
+    else if(Math.random()<.1){const r=TOPICS.filter(t=>!usedT.has(t.n)&&topicNeg(t)>-4);if(r.length)add(r[Math.random()*r.length|0],true)}
   }
-  while(qs.length<n){const t=SH_TOPICS[Math.random()*SH_TOPICS.length|0];if(!qs.includes(t))qs.push(t)}
-  return qs;
+  while(plan.length<n){
+    if(liked.length){const x=pickW(liked,y=>y.a/(1+2*(sh.recent[y.t.n]||0)));sh.recent[x.t.n]=(sh.recent[x.t.n]||0)+1;plan.push({q:x.t.q[Math.random()*x.t.q.length|0],topic:x.t.n,explore:false});continue}
+    const c=TOPICS.filter(t=>!usedT.has(t.n)&&topicNeg(t)>-4);if(!c.length)break;
+    add(c[Math.random()*c.length|0],false);
+  }
+  return plan;
 }
 function shRecord(el){
   if(!el||!el._t0||el._rec)return;const it=sh.items[+el.dataset.i];if(!it)return;
@@ -1081,13 +1132,23 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a
 const isSaved=id=>D.favs.some(f=>f.id===id);
 async function shFetch(){
   intSeed();
-  const qs=intQueries(3);
-  const res=await Promise.allSettled(qs.map(q=>search(q+' #shorts')));
-  const out=[];
-  res.forEach(r=>{if(r.status!=='fulfilled')return;(r.value||[]).forEach(i=>{const d=+i.dur;
-    if(i&&VID.test(i.id||'')&&d>0&&d<=120&&!sh.seen.has(i.id)&&!blocked(i)){sh.seen.add(i.id);out.push({id:i.id,title:i.title||'',author:i.author||'',dur:d,thumb:thumb(i.id)})}})});
-  // rank by learned interest (plus randomness so it never gets stuck); drop strongly disliked items
-  return out.map(i=>({i,s:intScore(i)+Math.random()*2.5})).filter(x=>x.s>-4).sort((a,b)=>b.s-a.s).map(x=>x.i);
+  const plan=intPlan(3);
+  const res=await Promise.allSettled(plan.map(p=>search(p.q+' #shorts')));
+  const lists=[],local=new Set();
+  res.forEach((r,qi)=>{
+    const p=plan[qi],arr=[];
+    if(r.status==='fulfilled')(r.value||[]).forEach(i=>{const d=+i.dur;
+      if(i&&VID.test(i.id||'')&&d>0&&d<=120&&!sh.seen.has(i.id)&&!local.has(i.id)&&!blocked(i)&&intScore(i)>-4){
+        local.add(i.id);arr.push({id:i.id,title:i.title||'',author:i.author||'',dur:d,thumb:thumb(i.id),tag:p.explore?p.topic:'',topic:p.topic})}});
+    arr.sort((a,b)=>(intScore(b)+Math.random()*2.5)-(intScore(a)+Math.random()*2.5));
+    lists.push(arr);
+  });
+  // interleave the topics so consecutive shorts differ, and cap each channel at two per batch
+  const out=[],perAuthor={};
+  for(let k=0,more=true;more;k++){more=false;
+    shuffle(lists.slice()).forEach(l=>{if(!l[k])return;more=true;const a=(l[k].author||'').toLowerCase();perAuthor[a]=(perAuthor[a]||0)+1;
+      if(perAuthor[a]<=2){sh.seen.add(l[k].id);out.push(l[k])}})}
+  return out;
 }
 function shAdd(items){
   const L=shL();L.querySelectorAll('.sh_msg').forEach(m=>m.remove());
@@ -1095,7 +1156,7 @@ function shAdd(items){
     const n=sh.items.length;sh.items.push(it);
     const d=document.createElement('div');d.className='sh';d.dataset.i=n;
     d.innerHTML=`<div class="sh_box"><video playsinline loop preload="none" poster="${esc(it.thumb)}" referrerpolicy="no-referrer"></video><div class="sh_st">Loading…</div><div class="sh_pb"><i></i></div>
-      <div class="sh_info"><b>${esc(it.title)}</b><span>${esc(it.author)}</span></div>
+      <div class="sh_info"><b>${esc(it.title)}</b><span>${esc(it.author)}</span>${it.tag?`<em class="sh_tag">✨ exploring ${esc(it.tag)}</em>`:''}</div>
       <div class="sh_act"><button data-a="save" class="${isSaved(it.id)?'on':''}" title="Save to library (L)">${isSaved(it.id)?'♥':'♡'}</button><button data-a="snd" title="Sound (M)">${sh.muted?'🔇':'🔊'}</button><button data-a="nope" title="Not interested: show less like this (X)">🚫</button><button data-a="watch" title="Open in the full player">▶</button><button data-a="copy" title="Copy link">🔗</button></div></div>`;
     const vd=d.querySelector('video'),st=d.querySelector('.sh_st'),pb=d.querySelector('.sh_pb i');
     vd.onplaying=()=>{st.style.display='none'};
