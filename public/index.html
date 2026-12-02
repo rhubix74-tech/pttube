@@ -792,12 +792,14 @@ async function play(item,fromList,isDefault){
   if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:item.title,artist:item.author,artwork:[{src:thumb(item.id)}]});
     navigator.mediaSession.setActionHandler('nexttrack',next);navigator.mediaSession.setActionHandler('previoustrack',prev)}
 }
+const lowestMuxed=s=>{const vs=((s&&s.video)||[]).filter(x=>x&&x.url).sort((a,b)=>(a.h||9999)-(b.h||9999));return vs[0]?vs[0].url:''};
 function load(){
   if(!cur||!cur._s)return;const s=cur._s,v=$('#v'),fresh=!!cur._new;cur._new=false;let t=v.currentTime||0,keep=!!v.src&&!fresh;if(fresh){const rp=getPos()[cur.id];if(rp&&rp>10){t=rp;keep=true}}
   const music=S.mode==='music';
   let src;
   if (music) {
-    src = s.audio || '';
+    // Prefer the audio-only stream; if the server gave none, use the smallest muxed video stream (it carries audio too).
+    src = s.audio || lowestMuxed(s);
   } else {
     const want = +S.q;
     const vs = (s.video || []).filter(x => x && x.url && Number(x.h) > 0 && x.hasVideo !== false);
@@ -879,6 +881,12 @@ v.onwaiting=()=>armMediaWatchdog('Playback is waiting for media data. The upstre
 v.onstalled=()=>armMediaWatchdog('The media request has stalled and no playable data has arrived. Check the Worker proxy response in the Network tab.');
 v.onerror=()=>{
   clearMediaWatchdog();
+  // Audio-only URLs are the ones YouTube most often refuses (403); fall back to the muxed video stream once.
+  if(S.mode==='music'&&cur&&cur._s&&!cur._audioFell&&cur._s.audio&&v.src&&v.src.indexOf(cur._s.audio)>=0){
+    const alt=lowestMuxed(cur._s);
+    if(alt){cur._audioFell=true;plog('media','audio stream failed, using muxed stream',false,0,tgt(v.src));
+      const t=v.currentTime||0;v.src=alt;v.addEventListener('loadedmetadata',()=>{if(t)v.currentTime=t},{once:true});v.play().catch(()=>{});msg('Audio-only stream was refused; playing audio from the video stream instead.');return}
+  }
   const code = v.error && v.error.code;
   const details = {
     1: 'MEDIA_ERR_ABORTED: playback was aborted.',
