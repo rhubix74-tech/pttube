@@ -1065,20 +1065,20 @@ const KNOCKS=[["Lettuce","Lettuce in, it’s cold out here!"],["Boo","Don’t cr
 const jk={k:null,step:0,url:'',title:'',lastK:-1};
 const SITE_TITLES={'google.com':'Google','classroom.google.com':'Home','docs.google.com':'Google Docs','drive.google.com':'My Drive - Google Drive','mail.google.com':'Inbox - Gmail','slides.google.com':'Google Slides','sheets.google.com':'Google Sheets','canvas.instructure.com':'Dashboard','wikipedia.org':'Wikipedia','en.wikipedia.org':'Wikipedia','khanacademy.org':'Khan Academy','www.khanacademy.org':'Khan Academy','youtube.com':'YouTube','github.com':'GitHub'};
 const origTitle='PTTube',origIcon=(document.querySelector('link[rel~=icon]')||{}).href||'';
+const cloakDocs=()=>{const a=[document];try{if(parent!==window&&parent.document)a.push(parent.document)}catch(e){}return a};
+const setIcon=(d,href)=>{d.querySelectorAll('link[rel~=icon]').forEach(l=>l.remove());if(!href)return;const l=d.createElement('link');l.rel='icon';l.href=href;d.head.appendChild(l)};
 let cloakOn=!!S.cloak;
 function cloakHost(u){try{return new URL(/^[a-z]+:\/\//i.test(u)?u:'https://'+u).hostname.replace(/^www\./,'')}catch(e){return ''}}
 function applyCloak(c){
   const host=cloakHost(c.url);if(!host)return false;
   const t=(c.title||'').trim()||SITE_TITLES[host]||SITE_TITLES['www.'+host]||host.split('.').slice(-2,-1)[0].replace(/^./,x=>x.toUpperCase());
-  document.querySelectorAll('link[rel~=icon]').forEach(l=>l.remove());
-  const l=document.createElement('link');l.rel='icon';l.href='https://www.google.com/s2/favicons?domain='+encodeURIComponent(host)+'&sz=64';document.head.appendChild(l);
-  S.cloak={url:c.url,title:c.title||'',_t:t};cloakOn=true;document.title=t;saveS();return true;
+  const ico='https://www.google.com/s2/favicons?domain='+encodeURIComponent(host)+'&sz=64';
+  cloakDocs().forEach(d=>{if(!d._pt)d._pt={t:d.title,i:(d.querySelector('link[rel~=icon]')||{}).href||''};setIcon(d,ico);d.title=t});
+  S.cloak={url:c.url,title:c.title||'',_t:t};cloakOn=true;saveS();return true;
 }
 function clearCloak(){
   cloakOn=false;delete S.cloak;saveS();
-  document.querySelectorAll('link[rel~=icon]').forEach(l=>l.remove());
-  if(origIcon){const l=document.createElement('link');l.rel='icon';l.href=origIcon;document.head.appendChild(l)}
-  document.title=cur&&cur.title?cur.title+' · PTTube':origTitle;
+  cloakDocs().forEach(d=>{const o=d._pt;setIcon(d,d===document?origIcon:(o&&o.i));d.title=d===document?(cur&&cur.title?cur.title+' · PTTube':origTitle):(o&&o.t)||''});
 }
 new MutationObserver(()=>{if(cloakOn&&S.cloak&&document.title!==S.cloak._t)document.title=S.cloak._t}).observe(document.querySelector('title'),{childList:true,characterData:true,subtree:true});
 if(S.cloak)applyCloak(S.cloak);
@@ -1100,7 +1100,7 @@ function renderJokes(){
     <button data-j="cinv" class="${jkOn('cinv')?'on':''}">🎨 Color invert</button>
     <button data-j="crash">💥 Fake crash</button>
     <div class="jk_cloak"><b style="font-size:13px">🕵️ Change tab details</b>
-      <input id="jk_url" placeholder="Site URL, e.g. classroom.google.com" value="${esc(jk.url||(S.cloak&&S.cloak.url)||'')}">
+      <input id="jk_url" placeholder="Site URL, e.g. youtube.com" value="${esc(jk.url||(S.cloak&&S.cloak.url)||'')}">
       <input id="jk_title" placeholder="Tab title (optional)" value="${esc(jk.title||(S.cloak&&S.cloak.title)||'')}">
       <div class="r"><button data-j="cloak" class="${cloakOn?'on':''}">${cloakOn?'Update':'Apply'}</button><button data-j="uncloak">Restore</button></div></div>
     <button data-j="reset">↺ Reset everything</button></div>`;
@@ -1129,7 +1129,7 @@ $('#list').addEventListener('click',e=>{
   else if(a==='flip')document.documentElement.classList.toggle('flip');
   else if(a==='cinv')document.documentElement.classList.toggle('cinv');
   else if(a==='crash'){fakeCrash();return}
-  else if(a==='cloak'){const u=($('#jk_url').value||'').trim();if(!applyCloak({url:u,title:$('#jk_title').value})){alert('Enter a site like classroom.google.com');return}}
+  else if(a==='cloak'){const u=($('#jk_url').value||'').trim();if(!applyCloak({url:u,title:$('#jk_title').value})){alert('Enter a site like youtube.com');return}}
   else if(a==='uncloak'){clearCloak();jk.url='';jk.title=''}
   else if(a==='reset')resetJokes();
   renderJokes();
