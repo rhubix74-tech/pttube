@@ -752,6 +752,7 @@ function renderGrid(items,title){
 async function doSearch(v){
   v=v.trim();if(!v)return;
   const id=idFrom(v);if(id)return play({id,title:'',author:'',dur:0});
+  intBump({title:v,author:''},1.5);
   $('#gt').textContent='Searching…';$('#grid').innerHTML='<div class="spin" style="grid-column:1/-1">Asking the built-in server…</div>';
   try{renderGrid(await search(v),`Results for “${v}”`)}
   catch(e){$('#gt').textContent='Search failed';$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">The built-in server did not answer (or YouTube refused it). Check the server address and access token in Settings, or turn on the public fallback servers.</div>'}
@@ -795,7 +796,7 @@ async function play(item,fromList,isDefault){
   item={...item,title:s.title||item.title,author:s.author||item.author,dur:s.dur||item.dur,thumb:thumb(item.id)};cur=item;
   const why=blocked(item);if(why){msg('Blocked by classroom filter: '+why);$('#v').removeAttribute('src');$('#t').textContent=item.title;return}
   $('#t').textContent=item.title;$('#by').textContent=item.author;document.title=item.title+' · PTTube';
-  cur._s=s;cur._new=true;load();loadFeed(item,s.rel);cmtReset();
+  cur._s=s;cur._new=true;load();loadFeed(item,s.rel);cmtReset();if(!isDefault)watchStart(item);
   if(!isDefault){D.history=[item,...D.history.filter(h=>h.id!==item.id)].slice(0,60);saveD()}renderList();
   if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:item.title,artist:item.author,artwork:[{src:thumb(item.id)}]});
     navigator.mediaSession.setActionHandler('nexttrack',next);navigator.mediaSession.setActionHandler('previoustrack',prev)}
@@ -831,7 +832,7 @@ function load(){
 const idx=()=>D.queue.findIndex(q=>cur&&q.id===cur.id);
 function next(){const i=idx();if(i>=0&&D.queue[i+1])return play(D.queue[i+1]);if(i<0&&D.queue[0])return play(D.queue[0])}
 function prev(){const i=idx();if(i>0)play(D.queue[i-1]);else $('#v').currentTime=0}
-function addTo(list,item){if(!D[list].some(x=>x.id===item.id)){D[list].push({id:item.id,title:item.title,author:item.author,dur:item.dur,thumb:item.thumb});saveD()}renderList()}
+function addTo(list,item){if(!D[list].some(x=>x.id===item.id)){intBump(item,list==='favs'?2:1.2);D[list].push({id:item.id,title:item.title,author:item.author,dur:item.dur,thumb:item.thumb});saveD()}renderList()}
 
 /* ---------- events ---------- */
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch(e.target.value)});
@@ -1046,7 +1047,7 @@ $('#cmtm').onclick=()=>cmtLoad(true);
 const SH_TOPICS=['shorts','funny shorts','satisfying shorts','cars shorts','science shorts','cooking shorts','gaming shorts','animals shorts','art shorts','music shorts','sports shorts','life hacks shorts'];
 const sh={items:[],seen:new Set(),active:-1,loading:false,muted:false,autoMuted:false,io:null,recent:{}};
 /* ---------- adaptive Shorts: learns interests from what you watch, skip and save (kept in this browser) ---------- */
-const STOP=new Set('the a an and or of to in on for with is it this that you your my me i we at by from how what why when who are was be as not but all new best funny shorts short video videos official full part vs can do does so if no yes just get got out up one more most very will would our they them their its into than then there these those been have has had about over after before'.split(' '));
+const STOP=new Set('the a an and or of to in on for with is it this that you your my me i we at by from how what why when who are was be as not but all new best funny shorts short video videos official full part vs can do does so if no yes just get got out up one more most very will would our they them their its into than then there these those been have has had about over after before episode episodes ep trailer live stream streaming compilation highlights kids edition season hour hours minutes min'.split(' '));
 let INT={};try{INT=JSON.parse(localStorage.getItem('pt_int')||'{}')||{}}catch(e){}
 const saveInt=()=>{try{const e=Object.entries(INT).filter(([,v])=>Math.abs(v)>=.2).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,200);INT=Object.fromEntries(e);localStorage.setItem('pt_int',JSON.stringify(INT))}catch(e){}};
 const itemTerms=it=>{const t=new Set();
@@ -1091,35 +1092,48 @@ const topicAff=t=>t.k.reduce((a,w)=>a+Math.max(0,INT[w]||0),0)+Math.max(0,INT[t.
 const topicNeg=t=>t.k.reduce((a,w)=>a+Math.min(0,INT[w]||0),0);
 const pickW=(arr,wf)=>{const tot=arr.reduce((a,x)=>a+wf(x),0);if(tot<=0)return arr[Math.random()*arr.length|0];let r=Math.random()*tot;for(const x of arr){r-=wf(x);if(r<=0)return x}return arr[arr.length-1]};
 function intPlan(n){
-  // topics served recently count against a topic, so one favourite cannot take over the feed
   for(const k in sh.recent)sh.recent[k]*=.6;
-  const aff=TOPICS.map(t=>({t,a:topicAff(t),neg:topicNeg(t)}));
-  const liked=aff.filter(x=>x.a>=1.5&&x.neg>-6).sort((a,b)=>b.a-a.a).slice(0,6);
-  const plan=[],usedT=new Set();
-  const add=(t,explore,q)=>{if(!t||usedT.has(t.n))return false;usedT.add(t.n);sh.recent[t.n]=(sh.recent[t.n]||0)+1;
-    plan.push({q:q||t.q[Math.random()*t.q.length|0],topic:t.n,explore});return true};
-  if(liked.length){
-    const slots=Math.min(liked.length,n-1);
-    for(let i=0;i<slots;i++){
-      const c=liked.filter(x=>!usedT.has(x.t.n));if(!c.length)break;
-      const x=pickW(c,y=>y.a/(1+2*(sh.recent[y.t.n]||0)));
-      // sometimes use a specific learned term (a channel or word) instead of the broad topic search
-      const spec=Object.entries(INT).filter(([w,v])=>v>=2.5&&x.t.k.concat([x.t.n]).includes(w.replace(/^@/,''))||(w[0]==='@'&&v>=3&&Math.random()<.15)).slice(0,1)[0];
-      if(spec&&Math.random()<.3)add(x.t,false,(spec[0][0]==='@'?spec[0].slice(1):spec[0])+' shorts');else add(x.t,false);
+  const covered=new Set();TOPICS.forEach(t=>{t.k.forEach(w=>covered.add(w));covered.add(t.n)});
+  // interests = built-in topics you lean toward + anything else you keep watching (a game, a show, a channel)
+  const items=[];
+  TOPICS.forEach(t=>{const a=topicAff(t);if(a>=.8&&topicNeg(t)>-6)items.push({kind:'topic',t,key:t.n,a})});
+  Object.entries(INT).forEach(([w,v])=>{if(v>=1.5&&!covered.has(w.replace(/^@/,'')))items.push({kind:'term',key:w,a:v,q:(w[0]==='@'?w.slice(1):w)+' shorts'})});
+  // The more you watch, the smaller the share of default (random) topics: roughly 100% at first, about 50% after a few videos, about 10% once your tastes are clear.
+  const strength=items.map(x=>Math.min(x.a,12)).sort((a,b)=>b-a).slice(0,4).reduce((s,x)=>s+x,0);
+  const defShare=Math.max(.1,Math.min(1,1-strength/55));
+  const plan=[],used=new Set();
+  const push=(topic,q,explore,key)=>{used.add(key);sh.recent[key]=(sh.recent[key]||0)+1;plan.push({q,topic,explore})};
+  const rnd=a=>a[Math.random()*a.length|0];
+  for(let i=0;i<n;i++){
+    if(items.length&&Math.random()>=defShare){
+      const c=items.filter(x=>!used.has(x.key));
+      const x=pickW(c.length?c:items,y=>y.a/(1+2*(sh.recent[y.key]||0)));
+      if(x.kind==='topic'&&Math.random()<.2){
+        const rel=x.t.rel.map(r=>TOPIC_BY[r]).filter(t=>t&&!used.has(t.n)&&topicNeg(t)>-4);
+        if(rel.length){const t=rnd(rel);push(t.n,rnd(t.q),true,t.n);continue}
+      }
+      push(x.kind==='topic'?x.t.n:x.key,x.kind==='topic'?rnd(x.t.q):x.q,false,x.key);
+      continue;
     }
-    // exploration: a neighbouring topic of something you like, one you haven't been shown recently
-    const cand=[];
-    liked.forEach(x=>x.t.rel.forEach(r=>{const t=TOPIC_BY[r];if(t&&!usedT.has(t.n)&&topicNeg(t)>-4)cand.push({t,w:x.a/(1+3*(sh.recent[t.n]||0))+.3})}));
-    if(cand.length&&Math.random()<.45)add(pickW(cand,c=>c.w).t,true);
-    else if(Math.random()<.1){const r=TOPICS.filter(t=>!usedT.has(t.n)&&topicNeg(t)>-4);if(r.length)add(r[Math.random()*r.length|0],true)}
-  }
-  while(plan.length<n){
-    if(liked.length){const x=pickW(liked,y=>y.a/(1+2*(sh.recent[y.t.n]||0)));sh.recent[x.t.n]=(sh.recent[x.t.n]||0)+1;plan.push({q:x.t.q[Math.random()*x.t.q.length|0],topic:x.t.n,explore:false});continue}
-    const c=TOPICS.filter(t=>!usedT.has(t.n)&&topicNeg(t)>-4);if(!c.length)break;
-    add(c[Math.random()*c.length|0],false);
+    const c=TOPICS.filter(t=>!used.has(t.n)&&topicNeg(t)>-4);const t=rnd(c.length?c:TOPICS);
+    push(t.n,rnd(t.q),false,t.n);
   }
   return plan;
 }
+
+/* learn from long videos too: starting one, watching most of it, searching and queueing all count */
+(function(){try{if(localStorage.getItem('pt_intv')!=='2'){D.favs.slice(0,60).forEach(f=>intBump(f,1.5));D.history.slice(0,60).forEach(f=>intBump(f,.8));localStorage.setItem('pt_intv','2')}}catch(e){}})();
+const watch={item:null,secs:0,last:0};
+function watchEnd(){
+  const it=watch.item;if(!it)return;watch.item=null;
+  const dur=+it.dur||(isFinite(v.duration)?v.duration:0),ratio=dur?watch.secs/dur:0;
+  if(ratio>=.7)intBump(it,2);else if(ratio>=.3)intBump(it,1);else if(watch.secs<10&&ratio<.1)intBump(it,-1.2);
+}
+function watchStart(it){watchEnd();watch.item=it;watch.secs=0;watch.last=0;intBump(it,1)}
+v.addEventListener('timeupdate',()=>{if(!watch.item||v.paused)return;const t=v.currentTime,d=t-watch.last;if(d>0&&d<2)watch.secs+=d;watch.last=t});
+v.addEventListener('seeking',()=>{watch.last=v.currentTime});
+v.addEventListener('ended',()=>{watchEnd()});
+addEventListener('pagehide',watchEnd);
 function shRecord(el){
   if(!el||!el._t0||el._rec)return;const it=sh.items[+el.dataset.i];if(!it)return;
   const dwell=(Date.now()-el._t0)/1000,dur=+it.dur||0;el._rec=true;
