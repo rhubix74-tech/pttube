@@ -112,6 +112,9 @@ textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
     <div id="diagtools" style="padding:14px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
       <button id="bdiag" type="button">Run browser diagnostics</button>
       <button id="bcopydiag" type="button" disabled>Copy report</button>
+      <button id="bprobe" type="button">Test all public servers</button>
+      <button id="bsum" type="button">Summarize recent activity</button>
+      <button id="bclrlog" type="button">Clear log</button>
       <span id="diagstatus" style="font-size:12px;color:var(--mu);align-self:center">No diagnostic has been run.</span>
       <textarea id="diagreport" readonly aria-label="Diagnostic report" style="display:none;flex-basis:100%;min-height:150px"></textarea>
     </div>
@@ -180,10 +183,18 @@ if((S.v||0)<3){S.piped=DEF.piped.slice();S.inv=DEF.inv.slice();S.v=3;saveS()}
 let cur=null, tab='queue', results=[], sleepT=null;
 
 /* ---------- fetch layer ---------- */
+/* ---------- event log (kept in this browser; no tokens, URLs are reduced to host + path) ---------- */
+const tgt=u=>{try{const x=new URL(u,location.href);return x.host+x.pathname.replace(/\/[\w-]{11}(?=\/|$)/g,'/:id')}catch(e){return String(u).slice(0,60)}};
+const plog=(kind,target,ok,ms,detail)=>{try{const L=JSON.parse(localStorage.getItem('pt_log')||'[]');
+  L.push({t:Date.now(),kind,target,ok:!!ok,ms:Math.round(ms||0),detail:String(detail==null?'':detail).replace(/\s+/g,' ').slice(0,160)});
+  localStorage.setItem('pt_log',JSON.stringify(L.slice(-400)))}catch(e){}};
 async function jget(url,ms=9000){
-  const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),ms), t0=performance.now();
   try{const r=await fetch(url,{signal:c.signal,referrerPolicy:'no-referrer',credentials:'omit'});
-    if(!r.ok){let m=r.status;try{m=r.status+' '+((await r.json()).error||'')}catch(e){}throw new Error(m)}return await r.json()}finally{clearTimeout(t)}
+    if(!r.ok){let m=r.status;try{m=r.status+' '+((await r.json()).error||'')}catch(e){}throw new Error(m)}
+    const j=await r.json();plog('http',tgt(url),true,performance.now()-t0,r.status);return j}
+  catch(e){plog('http',tgt(url),false,performance.now()-t0,e&&e.name==='AbortError'?'timeout after '+ms+'ms':(e&&e.message)||e);throw e}
+  finally{clearTimeout(t)}
 }
 async function firstOk(list,fn){
   const key='pt_good_'+(list===S.piped?'piped':list===S.inv?'inv':'x');
@@ -314,19 +325,23 @@ async function streams(id){
   // Prefer a video-bound MWEB GVS PO token generated in the user's browser runtime.
   try {
     msg('Preparing browser attestation for direct playback…');
+    const t0=performance.now();
     const pot = await mintBrowserPoToken(id);
+    plog('pot','browser BotGuard mint',true,performance.now()-t0,'');
     const response = await fetch(api('streams'), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ id, pot }),
       credentials: 'same-origin', cache: 'no-store'
     });
     const d = await response.json();
+    plog('http','worker POST /api/streams (with PO token)',response.ok,performance.now()-t0,response.ok?('video formats '+((d&&d.video)||[]).length):((d&&d.error)||response.status));
     if (!response.ok) throw new Error((d && d.error) || ('HTTP ' + response.status));
     const f=u=>/^https?:/.test(u)?u:base()+u;
     return {...d,video:(d.video||[]).map(x=>({...x,url:f(x.url)})),audio:d.audio&&f(d.audio)};
   } catch(e) {
     last = e;
     browserPoError = conciseError(e);
+    plog('pot','PO path failed',false,0,browserPoError);
     console.warn('[PTTube] Browser MWEB GVS PO extraction failed:', browserPoError);
   }
   for(let t=0;t<2;t++){
@@ -475,7 +490,7 @@ async function runBrowserDiagnostics() {
   lines.push('- Streams returns formats but media proxy fails: investigate proxy range handling or the upstream media response.');
   lines.push('- This report contains no stream URLs, cookies, PO tokens, or configured access-token values.');
   reportBox.value = lines.join('\n');
-  status.textContent = 'Diagnostics complete. Copy the report and paste it into your ChatGPT reply.';
+  status.textContent = 'Diagnostics complete. Copy the report and paste it into the chat.';
   copyButton.disabled = false;
   button.disabled = false;
 }
@@ -484,12 +499,74 @@ $('#bcopydiag').addEventListener('click', async () => {
   const value = $('#diagreport').value;
   try {
     await navigator.clipboard.writeText(value);
-    $('#diagstatus').textContent = 'Report copied. Paste it into your ChatGPT reply.';
+    $('#diagstatus').textContent = 'Report copied. Paste it into the chat.';
   } catch (e) {
     $('#diagreport').focus();
     $('#diagreport').select();
     $('#diagstatus').textContent = 'Clipboard access was blocked. The report is selected; press Ctrl+C.';
   }
+});
+
+
+/* ---------- activity summary + server probe ---------- */
+function showReport(lines,statusText){
+  const box=$('#diagreport');box.style.display='block';box.value=lines.join('\n');
+  $('#diagstatus').textContent=statusText;$('#bcopydiag').disabled=false;
+}
+function logSummary(){
+  let L=[];try{L=JSON.parse(localStorage.getItem('pt_log')||'[]')}catch(e){}
+  const hh=t=>new Date(t).toTimeString().slice(0,8);
+  const out=['PTTube activity summary','Time: '+new Date().toISOString(),'Page origin: '+location.origin,'Browser: '+navigator.userAgent,
+    'Fallbacks on: '+S.fallback+' | Piped servers: '+S.piped.length+' | Invidious servers: '+S.inv.length,'Events kept: '+L.length+(L.length?' ('+hh(L[0].t)+' to '+hh(L[L.length-1].t)+')':''),''];
+  const g={};
+  L.forEach(x=>{const k=x.kind+' '+x.target;const a=g[k]||(g[k]={ok:0,fail:0,ms:[],last:''});x.ok?a.ok++:a.fail++;if(x.ms)a.ms.push(x.ms);if(!x.ok)a.last=x.detail});
+  const med=a=>{if(!a.length)return'n/a';const b=[...a].sort((x,y)=>x-y);return b[b.length>>1]+'ms'};
+  out.push('Per target (most failures first):');
+  Object.entries(g).sort((x,y)=>y[1].fail-x[1].fail||y[1].ok-x[1].ok).forEach(([k,a])=>
+    out.push('- '+k+': '+a.ok+' ok / '+a.fail+' failed, median '+med(a.ms)+(a.last?', last error: '+a.last:'')));
+  out.push('','Most recent 40 events (oldest first):');
+  L.slice(-40).forEach(x=>out.push(hh(x.t)+' '+(x.ok?'OK  ':'FAIL')+' '+x.kind+' '+x.target+(x.ms?' '+x.ms+'ms':'')+(x.detail?' — '+x.detail:'')));
+  if(!L.length)out.push('(nothing logged yet — search and play a few videos first)');
+  out.push('','No tokens, cookies or full URLs are recorded.');
+  return out;
+}
+function probeMedia(src){return new Promise(res=>{
+  const m=document.createElement('video');m.preload='metadata';m.muted=true;const t0=performance.now();
+  const done=(ok,d)=>{clearTimeout(tm);try{m.removeAttribute('src');m.load()}catch(e){}res({ok,ms:Math.round(performance.now()-t0),d})};
+  const tm=setTimeout(()=>done(false,'no data in 10s'),10000);
+  m.onloadedmetadata=()=>done(true,'');m.onerror=()=>done(false,'media error code '+(m.error&&m.error.code));
+  m.src=src})}
+async function probeServers(){
+  const id='HwAPLk_sQ3w';
+  const one=async(kind,b)=>{const t0=performance.now();
+    try{
+      let src;
+      if(kind==='Piped'){const d=await jget(`${b}/streams/${id}`,10000);
+        const v=(d.videoStreams||[]).filter(s=>!s.videoOnly&&s.url),a=(d.audioStreams||[]).filter(s=>s.url);src=(v[0]||a[0]||{}).url}
+      else{const d=await jget(`${b}/api/v1/videos/${id}?local=true`,10000);
+        const v=(d.formatStreams||[])[0],a=(d.adaptiveFormats||[]).find(s=>(s.type||'').startsWith('audio'));src=(v||a||{}).url}
+      const apiMs=Math.round(performance.now()-t0);
+      if(!src)return{b,line:`${kind} ${b}: API answered (${apiMs}ms) but returned NO stream URLs`,ok:false};
+      src=new URL(src,b).href;
+      const m=await probeMedia(src);plog('probe',kind+' media '+tgt(b),m.ok,m.ms,m.d);
+      return{b,ok:m.ok,line:`${kind} ${b}: API ok ${apiMs}ms; media ${m.ok?'PLAYS ('+m.ms+'ms)':'FAILS ('+m.d+')'}; media host ${new URL(src).host}`}
+    }catch(e){return{b,ok:false,line:`${kind} ${b}: API FAILED — ${conciseError(e)}`}}};
+  const jobs=[...S.piped.map(b=>one('Piped',b.replace(/\/+$/,''))),...S.inv.map(b=>one('Invidious',b.replace(/\/+$/,'')))];
+  return Promise.all(jobs);
+}
+$('#bsum').addEventListener('click',()=>showReport(logSummary(),'Summary ready. Copy it and paste it into the chat.'));
+$('#bclrlog').addEventListener('click',()=>{try{localStorage.removeItem('pt_log')}catch(e){}$('#diagstatus').textContent='Log cleared.'});
+$('#bprobe').addEventListener('click',async()=>{
+  const btn=$('#bprobe');btn.disabled=true;$('#diagstatus').textContent='Testing every public server from this browser (up to ~20 s)…';
+  try{
+    const r=await probeServers();
+    const good=r.filter(x=>x.ok).length;
+    showReport(['PTTube public-server test','Time: '+new Date().toISOString(),'Browser: '+navigator.userAgent,'Network: this is what THIS device/browser sees right now.',
+      'Result: '+good+' of '+r.length+' servers delivered playable media.','',...r.map(x=>(x.ok?'OK   ':'FAIL ')+x.line),'',
+      'Meaning: "API FAILED" = unreachable, blocked, rate-limited or refused. "media FAILS" = the list came back but the video file would not load here.'],
+      good+' of '+r.length+' servers work from this browser. Copy the report and paste it into the chat.');
+  }catch(e){$('#diagstatus').textContent='Server test failed: '+conciseError(e)}
+  btn.disabled=false;
 });
 
 /* ---------- classroom filter ---------- */
@@ -557,9 +634,11 @@ async function play(item,fromList){
     v.pause(); v.removeAttribute('src'); v.load();
     v.style.display = '';
     $('#stage').classList.remove('music', 'playing');
+    plog('play','ALL sources failed',false,0,conciseError(e));
     msg('Direct-stream extraction failed: ' + conciseError(e));
     return;
   }
+  plog('play','source chosen',true,0,s.extractionClient||'public fallback server');
   item={...item,title:s.title||item.title,author:s.author||item.author,dur:s.dur||item.dur,thumb:thumb(item.id)};cur=item;
   const why=blocked(item);if(why){msg('Blocked by classroom filter: '+why);$('#v').removeAttribute('src');$('#t').textContent=item.title;return}
   $('#t').textContent=item.title;$('#by').textContent=item.author;document.title=item.title+' · PTTube';
@@ -633,12 +712,13 @@ let mediaWatchdog=null;
 function clearMediaWatchdog(){if(mediaWatchdog){clearTimeout(mediaWatchdog);mediaWatchdog=null}}
 function armMediaWatchdog(message){clearMediaWatchdog();mediaWatchdog=setTimeout(()=>{
   if(v.src && v.readyState < HTMLMediaElement.HAVE_CURRENT_DATA && !v.error){
+    plog('media','no data in 15s',false,0,tgt(v.src));
     msg(message);
   }
 },15000)}
 v.onplay=()=>{$('#stage').classList.add('playing');clearMediaWatchdog()};
 v.onplaying=()=>{clearMediaWatchdog();msg('')};
-v.onloadeddata=()=>{clearMediaWatchdog();msg('')};
+v.onloadeddata=()=>{clearMediaWatchdog();msg('');plog('media','video data loaded',true,0,tgt(v.src))};
 v.onpause=()=>$('#stage').classList.remove('playing');
 v.onended=()=>{clearMediaWatchdog();if(!v.loop)next()};
 v.onloadstart=()=>{msg('Connecting to the direct media stream…');armMediaWatchdog('The stream URL was accepted, but no media data arrived within 15 seconds. Check the Worker proxy response and browser Network tab.')};
@@ -653,6 +733,7 @@ v.onerror=()=>{
     3: 'MEDIA_ERR_DECODE: the stream was received but could not be decoded.',
     4: 'MEDIA_ERR_SRC_NOT_SUPPORTED: the stream format or source is not supported.'
   };
+  plog('media','video error',false,0,(details[code]||'unknown')+' @ '+tgt(v.src));
   msg(details[code] || 'The browser reported an unknown media playback error.');
 };
 document.addEventListener('keydown',e=>{
