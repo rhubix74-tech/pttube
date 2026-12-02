@@ -1043,7 +1043,7 @@ $('#cmtm').onclick=()=>cmtLoad(true);
 
 /* ---------- shorts mode ---------- */
 const SH_TOPICS=['shorts','funny shorts','satisfying shorts','cars shorts','science shorts','cooking shorts','gaming shorts','animals shorts','art shorts','music shorts','sports shorts','life hacks shorts'];
-const sh={items:[],seen:new Set(),active:-1,loading:false,muted:false,io:null};
+const sh={items:[],seen:new Set(),active:-1,loading:false,muted:false,autoMuted:false,io:null};
 /* ---------- adaptive Shorts: learns interests from what you watch, skip and save (kept in this browser) ---------- */
 const STOP=new Set('the a an and or of to in on for with is it this that you your my me i we at by from how what why when who are was be as not but all new best funny shorts short video videos official full part vs can do does so if no yes just get got out up one more most very will would our they them their its into than then there these those been have has had about over after before'.split(' '));
 let INT={};try{INT=JSON.parse(localStorage.getItem('pt_int')||'{}')||{}}catch(e){}
@@ -1122,7 +1122,7 @@ function shLoad(i){
       const want=+S.q||720,vs=(s.video||[]).filter(x=>x&&x.url&&Number(x.h)>0&&x.hasVideo!==false);
       vs.sort((a,b)=>Math.abs(a.h-want)-Math.abs(b.h-want));
       if(!vs[0])throw new Error('no video stream');
-      vd.src=vs[0].url;el._loaded=true;el._err=false;
+      el._vs=vs;el._vi=0;vd.src=vs[0].url;el._loaded=true;el._err=false;
     }catch(e){el._err=true;st.textContent='Couldn’t load this short. Swipe to skip.';st.style.display='';plog('shorts','load failed',false,0,conciseError(e))}
     finally{el._p=null}
   })();
@@ -1130,8 +1130,22 @@ function shLoad(i){
 }
 function shPlay(i){
   const el=shL().children[i];if(!el||i!==sh.active||el._err||!el._loaded)return;if(!el._t0||el._rec){el._t0=Date.now();el._rec=false}
-  const vd=el.querySelector('video');vd.muted=sh.muted;
-  vd.play().catch(()=>{if(!vd.muted){sh.muted=true;shSnd();vd.play().catch(()=>{})}});
+  const vd=el.querySelector('video'),st=el.querySelector('.sh_st');vd.muted=sh.muted;
+  vd.play().catch(()=>{if(!vd.muted){
+    // The browser blocked autoplay with sound: play muted, and tell the user how to turn sound on.
+    sh.muted=true;sh.autoMuted=true;shSnd();
+    vd.play().then(()=>setTimeout(()=>{if(sh.autoMuted&&i===sh.active){st.textContent='🔇 Tap the video for sound';st.style.display=''}},400)).catch(()=>{})}});
+  // If a stream plays with sound on but decodes no audio, switch to the next candidate stream.
+  clearTimeout(el._aw);
+  el._aw=setTimeout(()=>{
+    if(i!==sh.active||vd.paused||vd.muted||vd.currentTime<1)return;
+    const none=(typeof vd.webkitAudioDecodedByteCount==='number'&&vd.webkitAudioDecodedByteCount===0)||vd.mozHasAudio===false;
+    if(none&&el._vs&&el._vi<el._vs.length-1){
+      el._vi++;const t=vd.currentTime;vd.src=el._vs[el._vi].url;
+      vd.addEventListener('loadedmetadata',()=>{vd.currentTime=t},{once:true});vd.play().catch(()=>{});
+      plog('shorts','no audio in this stream, trying another',false,0,tgt(vd.src));
+    }
+  },2200);
 }
 function shActivate(i){
   if(i===sh.active)return;const was=sh.active;{const prev=shL().children[was];if(prev&&prev.classList.contains('sh'))shRecord(prev)}sh.active=i;
@@ -1171,11 +1185,11 @@ $('#sh_up').onclick=()=>shGo(-1);$('#sh_down').onclick=()=>shGo(1);
 shL().addEventListener('click',e=>{
   const el=e.target.closest('.sh');if(!el)return;const a=e.target.closest('button')?.dataset.a;
   if(a==='save')shSave(el);
-  else if(a==='snd'){sh.muted=!sh.muted;shSnd();const vd=el.querySelector('video');if(!sh.muted&&vd.paused&&+el.dataset.i===sh.active)vd.play().catch(()=>{})}
+  else if(a==='snd'){sh.autoMuted=false;sh.muted=!sh.muted;shSnd();const vd=el.querySelector('video');if(!sh.muted&&vd.paused&&+el.dataset.i===sh.active)vd.play().catch(()=>{})}
   else if(a==='nope')shNope(el);
   else if(a==='watch'){const it=sh.items[+el.dataset.i];intBump(it,2);closeShorts();play({...it});scrollTo({top:0,behavior:'smooth'})}
   else if(a==='copy'){const b=e.target.closest('button'),u='https://youtu.be/'+sh.items[+el.dataset.i].id;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).catch(()=>{}).finally(()=>{b.textContent='✓';setTimeout(()=>b.textContent='🔗',1200)})}
-  else if(e.target.tagName==='VIDEO')shToggle();
+  else if(e.target.tagName==='VIDEO'){if(sh.autoMuted){sh.autoMuted=false;sh.muted=false;shSnd();e.target.muted=false;const s0=el.querySelector('.sh_st');if(s0)s0.style.display='none'}else shToggle()}
 });
 document.addEventListener('keydown',e=>{
   if(!$('#shorts').classList.contains('open')||e.ctrlKey||e.metaKey||e.altKey)return;
