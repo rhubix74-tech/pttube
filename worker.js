@@ -4,6 +4,7 @@
 //   /api/search?q=...                 -> [{id,title,author,dur,thumb}]
 //   /api/related?id=...               -> [{id,title,author,dur,thumb}]  (feed: videos related to id)
 //   /api/pub?id=...                   -> same shape, via public Piped/Invidious servers queried from the Worker
+//   /api/comments?id=...[&c=token]    -> {comments:[{author,text,likes,when,replies,pinned}],total,next}  (view only)
 //   /api/streams?id=...               -> {title,author,dur,video:[{url,h}],audio}
 //   /api/proxy?u=...                  -> streams a media URL (Range supported)
 //   /api/download?id=...&type=mp3|mp4 -> file download (audio is saved as .m4a; Workers can't run ffmpeg)
@@ -71,6 +72,62 @@ async function search(q) {
   };
   walk(d);
   return out;
+}
+
+
+// ---- Comments (view only): WEB client `next` -> comment-section continuation -> parsed comments. ----
+const tokenIn = (n) => {
+  if (!n || typeof n !== 'object') return '';
+  if (n.continuationCommand && n.continuationCommand.token) return n.continuationCommand.token;
+  for (const k in n) { const r = tokenIn(n[k]); if (r) return r; }
+  return '';
+};
+const commentSectionToken = (n) => {
+  if (!n || typeof n !== 'object') return '';
+  if (n.sectionIdentifier === 'comment-item-section') { const t = tokenIn(n.contents); if (t) return t; }
+  for (const k in n) { const r = commentSectionToken(n[k]); if (r) return r; }
+  return '';
+};
+function parseComments(d) {
+  const ents = {};
+  const muts = (((d.frameworkUpdates || {}).entityBatchUpdate || {}).mutations) || [];
+  for (const m of muts) { const p = m.payload && m.payload.commentEntityPayload; if (p) ents[m.entityKey || p.key] = p; }
+  const out = []; let total = '', next = '';
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return;
+    if (n.commentsHeaderRenderer) total = text(n.commentsHeaderRenderer.countText) || text(n.commentsHeaderRenderer.commentsCount) || total;
+    if (Array.isArray(n.continuationItems)) {
+      const last = n.continuationItems[n.continuationItems.length - 1];
+      if (last && last.continuationItemRenderer) next = tokenIn(last.continuationItemRenderer) || next;
+    }
+    if (n.commentThreadRenderer) {
+      const t = n.commentThreadRenderer; let c = null;
+      const vm = t.commentViewModel && (t.commentViewModel.commentViewModel || t.commentViewModel);
+      if (vm && vm.commentKey && ents[vm.commentKey]) {
+        const p = ents[vm.commentKey], pr = p.properties || {}, tb = p.toolbar || {}, au = p.author || {};
+        c = { id: pr.commentId || '', author: au.displayName || '', text: (pr.content && pr.content.content) || '', likes: tb.likeCountNotliked || tb.likeCountLiked || '', when: pr.publishedTime || '', replies: +tb.replyCount || 0, pinned: !!vm.pinnedText };
+      } else if (t.comment && t.comment.commentRenderer) {
+        const r = t.comment.commentRenderer;
+        c = { id: r.commentId || '', author: text(r.authorText), text: text(r.contentText), likes: text(r.voteCount), when: text(r.publishedTimeText), replies: +r.replyCount || 0, pinned: !!r.pinnedCommentBadge };
+      }
+      if (c && c.text) out.push(c);
+      return;
+    }
+    for (const k in n) walk(n[k]);
+  };
+  walk(d);
+  return { comments: out, total, next };
+}
+async function comments(id, cont) {
+  if (!/^[\w-]{11}$/.test(id || '')) throw new Error('bad id');
+  if (!cont) {
+    const d = await innertube('next', { videoId: id }, WEB);
+    cont = commentSectionToken(d);
+    if (!cont) throw new Error('comments are off or not offered for this video');
+  }
+  const r = parseComments(await innertube('next', { continuation: cont }, WEB));
+  if (!r.comments.length && !r.next) throw new Error('no comments returned');
+  return r;
 }
 
 // Related videos for the "Up next" feed. Uses the WEB client's `next` endpoint (same family as search).
@@ -440,6 +497,7 @@ const handleObj = {
       if (u.pathname === '/api/search') return json(200, await search(u.searchParams.get('q') || ''));
       if (u.pathname === '/api/diag') return json(200, await diag(req, u.searchParams.get('id') || 'HwAPLk_sQ3w'));
       if (u.pathname === '/api/pub') return json(200, await pubStreams(u.searchParams.get('id')));
+      if (u.pathname === '/api/comments') return json(200, await comments(u.searchParams.get('id'), u.searchParams.get('c') || ''));
       if (u.pathname === '/api/related') return json(200, await related(u.searchParams.get('id')));
       if (u.pathname === '/api/streams') {
         let streamArgs = {
