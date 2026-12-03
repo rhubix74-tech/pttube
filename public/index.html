@@ -510,7 +510,7 @@ async function refreshPublicInstances(force=false){
 }
 $('#brefreshinstances').addEventListener('click',async()=>{
   const b=$('#brefreshinstances');b.disabled=true;$('#diagstatus').textContent='Fetching official instance lists and checking API health…';
-  try{const r=await refreshPublicInstances(true);$('#diagstatus').textContent=`Server list refreshed: ${r.piped} Piped, ${r.inv} Invidious (${r.addedPiped+r.addedInv} added).`+(r.sourceErrors.length?' Some discovery sources failed.':'');}
+  try{const r=await refreshPublicInstances(true);const d=r.discovered||{},c=r.checked||{};$('#diagstatus').textContent=`Server list refreshed: ${r.piped} Piped, ${r.inv} Invidious (${r.addedPiped+r.addedInv} added). Forum candidates: ${d.forumPiped||0} Piped, ${d.forumInv||0} Invidious; forum API-verified: ${c.forumPiped||0}/${d.forumPiped||0} Piped, ${c.forumInv||0}/${d.forumInv||0} Invidious.`+(r.sourceErrors.length?' Some discovery sources failed.':'');}
   catch(e){$('#diagstatus').textContent='Could not refresh server list: '+conciseError(e)}
   finally{b.disabled=false}
 });
