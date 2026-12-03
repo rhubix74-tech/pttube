@@ -572,6 +572,75 @@ async function streams(id, poToken = '') {
 // Their media URLs are meant for browsers, so they are returned as-is, not wrapped by /api/proxy.
 const PUB_PIPED = ['https://pipedapi.kavin.rocks', 'https://pipedapi-libre.kavin.rocks', 'https://pipedapi.adminforge.de', 'https://api.piped.private.coffee', 'https://pipedapi.drgns.space', 'https://pipedapi.ducks.party', 'https://piped-api.codespace.cz', 'https://pipedapi.reallyaweso.me'];
 const PUB_INV = ['https://inv.nadeko.net', 'https://invidious.nerdvpn.de', 'https://yt.chocolatemoo53.com', 'https://invidious.tiekoetter.com'];
+const INSTANCE_TTL = 15 * 60 * 1000;
+let INSTANCE_CACHE = null;
+let INSTANCE_FLIGHT = null;
+const cleanInstanceUrl = (raw) => {
+  try {
+    const u = new URL(String(raw || '').trim());
+    if (u.protocol !== 'https:' || u.username || u.password || u.port && u.port !== '443') return '';
+    if (/\.(onion|i2p|ygg)$/i.test(u.hostname) || /^(localhost|127\.|10\.|192\.168\.)/i.test(u.hostname)) return '';
+    return u.origin.replace(/\/$/, '');
+  } catch { return ''; }
+};
+async function discoverPublicInstances(force = false) {
+  if (!force && INSTANCE_CACHE && Date.now() - INSTANCE_CACHE.t < INSTANCE_TTL) return INSTANCE_CACHE.data;
+  if (INSTANCE_FLIGHT) return INSTANCE_FLIGHT;
+  INSTANCE_FLIGHT = (async () => {
+    const sourceErrors = [];
+    const fetchText = async (url) => {
+      const r = await fetch(url, { headers: { 'user-agent': 'PTTube-instance-discovery/1.0', accept: 'text/plain, application/json' }, signal: AbortSignal.timeout(9000) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    };
+    let piped = [];
+    try {
+      const md = await fetchText('https://raw.githubusercontent.com/TeamPiped/documentation/main/content/docs/public-instances/index.md');
+      piped = md.split(/\r?\n/).map((line) => {
+        if (!line.includes('|')) return '';
+        const cells = line.split('|').map((x) => x.trim());
+        return cleanInstanceUrl(cells.find((x) => /^https:\/\//i.test(x)) || '');
+      }).filter(Boolean);
+    } catch (e) { sourceErrors.push('Piped list: ' + String(e.message || e).slice(0, 100)); }
+    let inv = [];
+    try {
+      const raw = await fetchText('https://api.invidious.io/instances.json?sort_by=health');
+      const rows = JSON.parse(raw);
+      inv = (Array.isArray(rows) ? rows : []).map((row) => {
+        const info = Array.isArray(row) ? row[1] : null;
+        if (!info || (info.type && info.type !== 'https')) return '';
+        return cleanInstanceUrl(info.uri || '');
+      }).filter(Boolean);
+    } catch (e) { sourceErrors.push('Invidious list: ' + String(e.message || e).slice(0, 100)); }
+    const unique = (a) => [...new Set(a)].slice(0, 50);
+    const testPool = async (urls, kind) => {
+      const checks = await Promise.all(urls.map(async (base) => {
+        try {
+          const path = kind === 'piped' ? '/healthcheck' : '/api/v1/stats';
+          const r = await fetch(base + path, { headers: { 'user-agent': 'PTTube-instance-discovery/1.0', accept: 'application/json, text/plain' }, signal: AbortSignal.timeout(6500) });
+          if (!r.ok) return null;
+          if (kind === 'inv') {
+            const d = await r.json();
+            if (!d || !(d.version || d.software)) return null;
+          }
+          return base;
+        } catch { return null; }
+      }));
+      return checks.filter(Boolean);
+    };
+    const [goodPiped, goodInv] = await Promise.all([
+      testPool(unique([...PUB_PIPED, ...piped]), 'piped'),
+      testPool(unique([...PUB_INV, ...inv]), 'inv')
+    ]);
+    const data = { piped: unique(goodPiped), inv: unique(goodInv), discovered: { piped: piped.length, inv: inv.length }, checked: { piped: goodPiped.length, inv: goodInv.length }, sourceErrors, checkedAt: new Date().toISOString() };
+    // Keep a usable fallback pool if both discovery feeds are temporarily unavailable.
+    if (!data.piped.length) data.piped = PUB_PIPED.slice();
+    if (!data.inv.length) data.inv = PUB_INV.slice();
+    INSTANCE_CACHE = { t: Date.now(), data };
+    return data;
+  })().finally(() => { INSTANCE_FLIGHT = null; });
+  return INSTANCE_FLIGHT;
+}
 
 async function pubStreams(id) {
   if (!/^[\w-]{11}$/.test(id || '')) throw new Error('bad id');
@@ -580,8 +649,9 @@ async function pubStreams(id) {
     if (!r.ok) throw new Error(new URL(url).host + ' ' + r.status);
     return r.json();
   };
+  const pool = await discoverPublicInstances();
   const jobs = [
-    ...PUB_PIPED.map((b) => async () => {
+    ...pool.piped.map((b) => async () => {
       const d = await get(`${b}/streams/${id}`);
       const v = (d.videoStreams || []).filter((s) => !s.videoOnly && s.url).map((s) => ({ url: s.url, h: parseInt(s.quality) || 0 }));
       const a = (d.audioStreams || []).filter((s) => s.url).sort((x, y) => y.bitrate - x.bitrate);
@@ -589,7 +659,7 @@ async function pubStreams(id) {
       if (!v.length && !am) throw new Error('empty');
       return { title: d.title, author: d.uploader, cid: (String(d.uploaderUrl || '').match(/(UC[\w-]{22})/) || [])[1] || '', dur: d.duration, video: v, audio: am && am.url, extractionClient: 'Public Piped via Worker' };
     }),
-    ...PUB_INV.map((b) => async () => {
+    ...pool.inv.map((b) => async () => {
       const d = await get(`${b}/api/v1/videos/${id}?local=true`);
       const v = (d.formatStreams || []).map((s) => ({ url: s.url, h: parseInt(s.qualityLabel) || 0 }));
       const a = (d.adaptiveFormats || []).filter((s) => (s.type || '').startsWith('audio')).sort((x, y) => y.bitrate - x.bitrate);
@@ -627,7 +697,8 @@ async function diag(req, id) {
       out.media = { client: sample.client, status: r.status, ms: Date.now() - t0, urlParams: [...new URL(sample.url).searchParams.keys()].filter((k) => ['ip', 'pot', 'c', 'expire', 'sig', 'n'].includes(k)) };
     } catch (e) { out.media = { client: sample.client, error: String((e && e.message) || e).slice(0, 120) }; }
   }
-  const probes = [...PUB_PIPED.map((b) => ['piped', b, `${b}/streams/${id}`]), ...PUB_INV.map((b) => ['invidious', b, `${b}/api/v1/videos/${id}?local=true`])];
+  const pool = await discoverPublicInstances();
+  const probes = [...pool.piped.map((b) => ['piped', b, `${b}/streams/${id}`]), ...pool.inv.map((b) => ['invidious', b, `${b}/api/v1/videos/${id}?local=true`])];
   out.public = await Promise.all(probes.map(async ([kind, b, url]) => {
     const t0 = Date.now();
     try { const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(8000) }); return { kind, host: new URL(b).host, status: r.status, ms: Date.now() - t0 }; }
@@ -761,6 +832,7 @@ const handleObj = {
       if (u.pathname === '/api/playlist') return json(200, await playlistApi(u.searchParams));
       if (u.pathname === '/api/diag') return json(200, await diag(req, u.searchParams.get('id') || 'HwAPLk_sQ3w'));
       if (u.pathname === '/api/pub') return json(200, await pubStreams(u.searchParams.get('id')));
+      if (u.pathname === '/api/instances') return json(200, await discoverPublicInstances(u.searchParams.get('refresh') === '1'));
       if (u.pathname === '/api/comments') return json(200, await comments(u.searchParams.get('id'), u.searchParams.get('c') || ''));
       if (u.pathname === '/api/related') return json(200, await related(u.searchParams.get('id')));
       if (u.pathname === '/api/streams') {
