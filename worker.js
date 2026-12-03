@@ -32,7 +32,11 @@ const MWEB = {
 };
 
 
-async function innertube(endpoint, body, client, ua) {
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const YT_TIMEOUT = 9000;
+
+// tries = 2 by default: one retry on a network error, timeout, 429 or 5xx (these are usually transient on shared IPs).
+async function innertube(endpoint, body, client, ua, tries = 2) {
   const userAgent = ua || 'Mozilla/5.0';
   const clientContext = (client.clientName === 'WEB' || client.clientName === 'MWEB')
     ? { ...client, userAgent } : client;
@@ -47,13 +51,22 @@ async function innertube(endpoint, body, client, ua) {
     headers.origin = client.clientName === 'MWEB' ? 'https://m.youtube.com' : 'https://www.youtube.com';
     headers.referer = client.clientName === 'MWEB' ? 'https://m.youtube.com/' : 'https://www.youtube.com/';
   }
-  const r = await fetch(`${IT}/${endpoint}?prettyPrint=false`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ context: (client.clientName === 'TVHTML5_SIMPLY_EMBEDDED_PLAYER' || client.clientName === 'WEB_EMBEDDED_PLAYER') ? { client, thirdParty: { embedUrl: 'https://www.youtube.com/' } } : { client: clientContext }, ...body }),
-  });
-  if (!r.ok) throw new Error('YouTube answered ' + r.status);
-  return r.json();
+  const payload = JSON.stringify({ context: (client.clientName === 'TVHTML5_SIMPLY_EMBEDDED_PLAYER' || client.clientName === 'WEB_EMBEDDED_PLAYER') ? { client, thirdParty: { embedUrl: 'https://www.youtube.com/' } } : { client: clientContext }, ...body });
+  let last;
+  for (let a = 0; a < tries; a++) {
+    try {
+      const r = await fetch(`${IT}/${endpoint}?prettyPrint=false`, { method: 'POST', headers, body: payload, signal: AbortSignal.timeout(YT_TIMEOUT) });
+      if (r.ok) return await r.json();
+      last = new Error('YouTube answered ' + r.status);
+      if (!(r.status === 429 || r.status >= 500)) throw last;   // 4xx (except 429) will not improve on retry
+    } catch (e) {
+      last = e;
+      if (e === last && /^YouTube answered 4(?!29)/.test(String(e.message))) throw e;
+      if (e && e.name === 'TimeoutError') last = new Error('YouTube did not answer within ' + YT_TIMEOUT / 1000 + 's');
+    }
+    if (a < tries - 1) await sleep(300 * (a + 1));
+  }
+  throw last;
 }
 
 const text = (o) => (o && (o.simpleText || (o.runs || []).map((x) => x.text).join(''))) || '';
@@ -395,6 +408,40 @@ const CLIENTS = [
    'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version'],
 ];
 
+
+// Start tasks one after another (next one starts after `gap` ms, or immediately when the previous one fails);
+// resolve with the first success, reject with all error messages once every task has failed.
+function staggered(tasks, gap) {
+  return new Promise((resolve, reject) => {
+    const n = tasks.length, errs = []; let next = 0, finished = 0, won = false, timer = null;
+    const launch = () => {
+      if (won || next >= n) return;
+      clearTimeout(timer);
+      const i = next++;
+      if (next < n) timer = setTimeout(launch, gap);
+      Promise.resolve().then(tasks[i]).then((v) => { if (!won) { won = true; clearTimeout(timer); resolve(v); } },
+        (e) => { errs.push(String((e && e.message) || e)); if (++finished === n && !won) reject(new Error(errs.join(' | '))); else launch(); });
+    };
+    launch();
+  });
+}
+
+// Short-lived per-isolate cache of extraction results (also de-duplicates simultaneous requests for one video).
+const SCACHE = new Map(), SFLIGHT = new Map(), STTL = 4 * 60 * 1000;
+const cloneS = (s) => ({ ...s, video: (s.video || []).map((v) => ({ ...v })) });
+async function streamsCached(id, fresh) {
+  if (fresh) { SCACHE.delete(id); SFLIGHT.delete(id); }
+  const hit = SCACHE.get(id);
+  if (hit && Date.now() - hit.t < STTL) return cloneS(hit.s);
+  let p = SFLIGHT.get(id);
+  if (!p) {
+    p = streams(id, '').then((s) => { SCACHE.set(id, { t: Date.now(), s }); if (SCACHE.size > 60) SCACHE.delete(SCACHE.keys().next().value); return s; })
+      .finally(() => SFLIGHT.delete(id));
+    SFLIGHT.set(id, p);
+  }
+  return cloneS(await p);
+}
+
 async function streams(id, poToken = '') {
   if (!/^[\w-]{11}$/.test(id || '')) throw new Error('bad id');
   const errs = [];
@@ -480,13 +527,9 @@ async function streams(id, poToken = '') {
   // Retain the prior clients as fallback diagnostics; do not silently claim
   // that their returned media URLs are guaranteed to work.
   const ORDER = [...CLIENTS.filter(([c]) => c.clientName !== 'MWEB'), ...CLIENTS.filter(([c]) => c.clientName === 'MWEB')];
-  for (const [client, ua] of ORDER) {
+  const one = async ([client, ua]) => {
     try {
-      const d = await innertube('player', {
-        videoId: id,
-        contentCheckOk: true,
-        racyCheckOk: true
-      }, client, ua);
+      const d = await innertube('player', { videoId: id, contentCheckOk: true, racyCheckOk: true }, client, ua, 1);
       const ps = d.playabilityStatus || {};
       if (ps.status && ps.status !== 'OK') throw new Error(ps.reason || ps.status);
       const sd = d.streamingData || {};
@@ -512,10 +555,15 @@ async function streams(id, poToken = '') {
         extractionClient: client.clientName
       };
     } catch (e) {
-      errs.push(client.clientName + ': ' + ((e && e.message) || e));
+      throw new Error(client.clientName + ': ' + ((e && e.message) || e));
     }
-  }
-  throw new Error(errs.join(' | '));
+  };
+  // Clients are tried in parallel with a short stagger: the first good answer wins, so one slow or blocked client
+  // no longer holds up the others (before, 7 clients were tried one after another and could run past the page's timeout).
+  try { return await staggered(ORDER.map((c) => () => one(c)), 900); }
+  catch (e) { errs.push(String((e && e.message) || e)); }
+  const all = errs.join(' | ');
+  throw new Error((/confirm you.re not a bot|LOGIN_REQUIRED|Sign in/i.test(all) ? 'YouTube is bot-checking this Cloudflare location (retry, or use the public servers). ' : '') + all);
 }
 
 
@@ -688,14 +736,14 @@ const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET,HEAD,POST,OPTIONS',
   'access-control-allow-headers': 'content-type,range,if-range',
-  'access-control-expose-headers': 'content-length,content-range,accept-ranges,etag,last-modified,x-pt-upstream-status,x-pt-upstream-content-type'
+  'access-control-expose-headers': 'content-length,content-range,accept-ranges,etag,last-modified,x-pt-upstream-status,x-pt-upstream-content-type,x-pt-colo,x-pt-refreshed'
 };
 
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const r = await handle(req, env);
-    if (new URL(req.url).pathname.startsWith('/api/')) { const h = new Headers(r.headers); for (const k in CORS) h.set(k, CORS[k]); return new Response(r.body, { status: r.status, headers: h }); }
+    if (new URL(req.url).pathname.startsWith('/api/')) { const h = new Headers(r.headers); for (const k in CORS) h.set(k, CORS[k]); h.set('x-pt-colo', (req.cf && req.cf.colo) || '?'); return new Response(r.body, { status: r.status, headers: h }); }
     return r;
   },
 };
@@ -725,15 +773,16 @@ const handleObj = {
           try { streamArgs = { ...streamArgs, ...(await req.json()) }; }
           catch { return json(400, { error: 'invalid stream request body' }); }
         }
-        const s = await streams(streamArgs.id, streamArgs.pot || '');
+        const s = streamArgs.pot ? await streams(streamArgs.id, streamArgs.pot) : await streamsCached(streamArgs.id, u.searchParams.get('fresh') === '1');
         const k = env.TOKEN ? '&k=' + encodeURIComponent(env.TOKEN) : '';
         const ua = s.userAgent;
         const knownUA = CLIENTS.some(([, known]) => known === ua);
         if (!knownUA) throw new Error('unknown extraction client');
-        const wrap = (x) => '/api/proxy?u=' + encodeURIComponent(x) +
-          '&ua=' + encodeURIComponent(ua) + k;
-        s.video = s.video.map((v) => ({ ...v, url: wrap(v.url) }));
-        if (s.audio) s.audio = wrap(s.audio);
+        // id/f/h let /api/proxy re-extract on a 403 (the signed URL is tied to the IP that extracted it).
+        const wrap = (x, f, h) => '/api/proxy?u=' + encodeURIComponent(x) +
+          '&ua=' + encodeURIComponent(ua) + '&id=' + encodeURIComponent(streamArgs.id) + '&f=' + f + '&h=' + (h || 0) + k;
+        s.video = s.video.map((v) => ({ ...v, url: wrap(v.url, 'v', v.h) }));
+        if (s.audio) s.audio = wrap(s.audio, 'a', 0);
         return json(200, s);
       }
       if (u.pathname === '/api/proxy') {
@@ -742,16 +791,35 @@ const handleObj = {
         const ua = u.searchParams.get('ua') || ANDROID_UA;
         const knownUA = CLIENTS.some(([, known]) => known === ua);
         if (!knownUA) return json(400, { error: 'unknown extraction client' });
-        return await media(req, t, ua);
+        let res = await media(req, t, ua);
+        const rid = u.searchParams.get('id') || '';
+        if ((res.status === 403 || res.status === 410) && /^[\w-]{11}$/.test(rid)) {
+          // The signed URL was refused (usually because it is bound to a different egress IP than this request).
+          // Extract again right now, in this same invocation, and fetch the fresh URL instead.
+          try { if (res.body) await res.body.cancel(); } catch (e) { /* ignore */ }
+          const s = await streamsCached(rid, true);
+          const h = +u.searchParams.get('h') || 0;
+          const nu = u.searchParams.get('f') === 'a' ? s.audio
+            : ([...(s.video || [])].sort((a, b) => Math.abs(a.h - h) - Math.abs(b.h - h))[0] || {}).url;
+          if (nu) { res = await media(req, nu, s.userAgent, { 'x-pt-refreshed': '1' }); }
+        }
+        return res;
       }
       if (u.pathname === '/api/download') {
         const type = u.searchParams.get('type') === 'mp3' ? 'mp3' : 'mp4';
-        const s = await streams(u.searchParams.get('id'), u.searchParams.get('pot') || '', u.searchParams.get('ua') || '');
+        let s = u.searchParams.get('pot') ? await streams(u.searchParams.get('id'), u.searchParams.get('pot')) : await streamsCached(u.searchParams.get('id'));
         const name = encodeURIComponent(safeName(s.title));
         if (type === 'mp4') {
           const best = [...s.video].sort((a, b) => b.h - a.h)[0];
           if (!best) throw new Error('No video stream available');
-          return await media(req, best.url, s.userAgent, { 'content-disposition': `attachment; filename*=UTF-8''${name}.mp4` });
+          let r1 = await media(req, best.url, s.userAgent, { 'content-disposition': `attachment; filename*=UTF-8''${name}.mp4` });
+          if (r1.status === 403 || r1.status === 410) {
+            try { if (r1.body) await r1.body.cancel(); } catch (e) { /* ignore */ }
+            s = await streamsCached(u.searchParams.get('id'), true);
+            const b2 = [...s.video].sort((a, b) => b.h - a.h)[0];
+            if (b2) r1 = await media(req, b2.url, s.userAgent, { 'content-disposition': `attachment; filename*=UTF-8''${name}.mp4` });
+          }
+          return r1;
         }
         const lo = [...s.video].sort((a, b) => (a.h || 9999) - (b.h || 9999))[0];
         if (!s.audio && !lo) throw new Error('No audio stream available');
@@ -762,7 +830,7 @@ const handleObj = {
       }
       return json(404, { error: 'not found' });
     } catch (e) {
-      return json(502, { error: String((e && e.message) || e) });
+      return json(502, { error: String((e && e.message) || e) + ' [colo ' + ((req.cf && req.cf.colo) || '?') + ']' });
     }
   },
 };
