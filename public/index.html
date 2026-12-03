@@ -1327,8 +1327,14 @@ $('#bchan').onclick=()=>doChanSearch($('#q').value);
 
 /* ---------- open in about:blank / blob (opt-in, Settings) ---------- */
 const PT_CDN='https://cdn.jsdelivr.net/gh/rhubix74-tech/pttube@main/public/index.html';
+// Newest commit first, so a stale @main cache can't hand back an old copy.
+async function latestSources(){
+  let sha='';try{sha=(await (await fetch('https://api.github.com/repos/rhubix74-tech/pttube/commits/main',{cache:'no-store'})).json()).sha||''}catch(e){}
+  return [sha&&'https://cdn.jsdelivr.net/gh/rhubix74-tech/pttube@'+sha+'/public/index.html','https://raw.githubusercontent.com/rhubix74-tech/pttube/main/public/index.html',PT_CDN].filter(Boolean);
+}
 async function pageSource(){
-  const urls=[window.PT_SRC,PT_CDN,/^https?:$/.test(location.protocol)?location.href.split('#')[0]:''].filter(Boolean);
+  const own=/^https?:$/.test(location.protocol)?location.href.split('#')[0]:'';
+  const urls=[window.PT_SRC,own,...await latestSources()].filter(Boolean);
   for(const u of urls){try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)continue;const t=await r.text();if(/id="gt"/.test(t)&&/<\/html>/i.test(t))return t}catch(e){}}
   throw new Error('could not fetch the page source');
 }
