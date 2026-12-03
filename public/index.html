@@ -381,6 +381,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <h2 style="margin-top:0;font-family:'Bricolage Grotesque',system-ui">Settings</h2>
   <label>Theme</label>
   <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option></select>
+  <div class="row" style="margin-top:8px"><button type="button" id="s_fs">Fullscreen</button></div><small id="s_fsmsg"></small>
 
   <label>Classroom filter</label>
   <label class="chk"><input type="checkbox" id="e_on"> Turn on filter</label>
@@ -1354,6 +1355,15 @@ function openSet(){
   $('#s_piped').value=S.piped.join('\n');$('#s_inv').value=S.inv.join('\n');$('#s_custom').value=S.custom;$('#s_server').value=S.server;$('#s_token').value=S.token;$('#s_fb').checked=S.fallback;$('#s_pot').checked=S.pot!==false;$('#s_builtin').checked=S.builtin!==false;$('#s_compat').checked=!!S.compat;lockCompat();$('#s_blankmsg').textContent='';
   $('#dlg').showModal();
 }
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function syncFs(){const b=$('#s_fs');if(b)b.textContent=fsEl()?'Exit fullscreen':'Fullscreen'}
+$('#s_fs').onclick=async()=>{
+  const m=$('#s_fsmsg'),r=document.documentElement;m.textContent='';
+  if(!fsEl()&&!(r.requestFullscreen||r.webkitRequestFullscreen)){m.textContent="This browser can't fullscreen web pages. On iPhone or iPad, add PTTube to your Home Screen instead.";return}
+  try{if(fsEl())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);else await(r.requestFullscreen||r.webkitRequestFullscreen).call(r)}
+  catch(e){m.textContent='Fullscreen was blocked here. If PTTube is embedded, the page holding it must allow fullscreen.'}
+};
+['fullscreenchange','webkitfullscreenchange'].forEach(e=>document.addEventListener(e,syncFs));
 $('#s_compat').onchange=lockCompat;$('#bset').onclick=openSet;$('#compatx').onclick=()=>{compatHidden=true;applyCompat()};$('#s_close').onclick=()=>$('#dlg').close();
 $('#s_theme').onchange=e=>{document.documentElement.dataset.theme=e.target.value};
 $('#s_save').onclick=()=>{
