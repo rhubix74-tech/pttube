@@ -360,6 +360,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
       <button id="bdiag" type="button">Run browser diagnostics</button>
       <button id="bcopydiag" type="button" disabled>Copy report</button>
       <button id="bprobe" type="button">Test all public servers</button>
+      <button id="brefreshinstances" type="button">Refresh server list</button>
       <button id="bsum" type="button">Summarize recent activity</button>
       <button id="bclrlog" type="button">Clear log</button>
       <span id="diagstatus" style="font-size:12px;color:var(--mu);align-self:center">No diagnostic has been run.</span>
@@ -494,6 +495,25 @@ const DEFAULT_SERVER=window.PT_SERVER||(/^(localhost|127\.0\.0\.1)$/.test(locati
 const base=()=>(S.server||DEFAULT_SERVER).replace(/\/+$/,'');
 const api=(p,o={})=>{if(S.builtin===false)throw new Error('The built-in server is turned off in Settings');const q=new URLSearchParams(o);if(S.token)q.set('k',S.token);return base()+'/api/'+p+'?'+q};
 const pub=l=>S.fallback?l:[];
+async function refreshPublicInstances(force=false){
+  if(S.builtin===false)return {skipped:true,piped:S.piped.length,inv:S.inv.length,addedPiped:0,addedInv:0,sourceErrors:['Built-in Worker is disabled; enable it to discover instances.']};
+  const last=+(localStorage.getItem('pt_instances_checked')||0);
+  if(!force&&Date.now()-last<6*60*60*1000)return {skipped:true};
+  const r=await fetch(api('instances',{refresh:force?'1':'0'}),{cache:'no-store',credentials:'same-origin'});
+  if(!r.ok)throw new Error('Instance discovery HTTP '+r.status);
+  const d=await r.json();
+  const merge=(old,added)=>[...new Set([...(Array.isArray(added)?added:[]),...(Array.isArray(old)?old:[])].map(x=>String(x||'').replace(/\/+$/,'')).filter(x=>/^https:\/\//i.test(x)))].slice(0,60);
+  const beforeP=S.piped.length,beforeI=S.inv.length;
+  S.piped=merge(S.piped,d.piped);S.inv=merge(S.inv,d.inv);
+  S.instancesChecked=Date.now();saveS();localStorage.setItem('pt_instances_checked',String(Date.now()));
+  return {piped:S.piped.length,inv:S.inv.length,addedPiped:S.piped.length-beforeP,addedInv:S.inv.length-beforeI,checked:d.checked,discovered:d.discovered,sourceErrors:d.sourceErrors||[]};
+}
+$('#brefreshinstances').addEventListener('click',async()=>{
+  const b=$('#brefreshinstances');b.disabled=true;$('#diagstatus').textContent='Fetching official instance lists and checking API health…';
+  try{const r=await refreshPublicInstances(true);$('#diagstatus').textContent=`Server list refreshed: ${r.piped} Piped, ${r.inv} Invidious (${r.addedPiped+r.addedInv} added).`+(r.sourceErrors.length?' Some discovery sources failed.':'');}
+  catch(e){$('#diagstatus').textContent='Could not refresh server list: '+conciseError(e)}
+  finally{b.disabled=false}
+});
 const thumb=id=>`https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 
 async function search(q){
@@ -1817,6 +1837,8 @@ $('#list').addEventListener('click',e=>{
 /* ---------- default library video ---------- */
 const DEFAULT_VIDEO='601pow9hoxA';
 applyTheme();$('#qual').value=S.q;renderList();if(D.history.length)home();
+// Refresh public instance candidates in the background; the saved pool remains available if discovery is offline.
+if(S.builtin!==false)refreshPublicInstances(false).catch(e=>console.warn('[PTTube] instance discovery:',conciseError(e)));
 // default video: saved to everyone's library once (no autoplay); removing it later sticks
 if(S.defSeen!==DEFAULT_VIDEO){
   if(!D.favs.some(f=>f.id===DEFAULT_VIDEO))D.favs.unshift({id:DEFAULT_VIDEO,title:'Here’s how the Chrysler PT Cruiser went from retro cool to retro weird',author:'My Old Car',dur:0,thumb:thumb(DEFAULT_VIDEO)});
