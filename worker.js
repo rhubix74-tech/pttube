@@ -2,6 +2,10 @@
 // Static page is served from ./public (see wrangler.jsonc); this handles /api/*.
 //   /api/ping
 //   /api/search?q=...                 -> [{id,title,author,dur,thumb}]
+//   /api/search?q=...&type=channel   -> [{t:'c',id,title,handle,subs,avatar,desc}]  (find channels)
+//   /api/channel?id=UC..|h=@handle&tab=home|videos|shorts|live|playlists|posts|search[&p=][&sp=][&q=][&c=]
+//                                     -> {id,tab,channel?,tabs?,sp?,items,next,sorts}  (channel viewer)
+//   /api/playlist?id=PL..[&c=]        -> {id,title,items,next}
 //   /api/related?id=...               -> [{id,title,author,dur,thumb}]  (feed: videos related to id)
 //   /api/pub?id=...                   -> same shape, via public Piped/Invidious servers queried from the Worker
 //   /api/comments?id=...[&c=token]    -> {comments:[{author,text,likes,when,replies,pinned}],total,next}  (view only)
@@ -55,15 +59,16 @@ async function innertube(endpoint, body, client, ua) {
 const text = (o) => (o && (o.simpleText || (o.runs || []).map((x) => x.text).join(''))) || '';
 const secs = (s) => (s || '').split(':').reverse().reduce((a, v, i) => a + (+v || 0) * 60 ** i, 0);
 
-async function search(q) {
-  const d = await innertube('search', { query: q, params: 'EgIQAQ%3D%3D' }, WEB);
+async function search(q, type) {
+  const d = await innertube('search', { query: q, params: type === 'channel' ? 'EgIQAg%3D%3D' : 'EgIQAQ%3D%3D' }, WEB);
+  if (type === 'channel') return parseItems(d).items.filter((i) => i.t === 'c').slice(0, 30);
   const out = [];
   const walk = (n) => {
     if (!n || typeof n !== 'object') return;
     if (n.videoRenderer && n.videoRenderer.videoId) {
       const v = n.videoRenderer;
       out.push({
-        id: v.videoId, title: text(v.title), author: text(v.ownerText || v.longBylineText),
+        id: v.videoId, title: text(v.title), author: text(v.ownerText || v.longBylineText), cid: ucIn(v.ownerText || v.longBylineText),
         dur: secs(text(v.lengthText)), thumb: `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`,
       });
       return;
@@ -151,7 +156,7 @@ async function related(id) {
     if (!n || typeof n !== 'object') return;
     if (n.compactVideoRenderer && n.compactVideoRenderer.videoId) {
       const v = n.compactVideoRenderer;
-      push({ id: v.videoId, title: text(v.title), author: text(v.longBylineText || v.shortBylineText), dur: secs(text(v.lengthText)) });
+      push({ id: v.videoId, title: text(v.title), author: text(v.longBylineText || v.shortBylineText), cid: ucIn(v.longBylineText || v.shortBylineText), dur: secs(text(v.lengthText)) });
       return;
     }
     const lv = n.lockupViewModel;
@@ -159,13 +164,227 @@ async function related(id) {
       const md = (lv.metadata && lv.metadata.lockupMetadataViewModel) || {};
       const rows = (md.metadata && md.metadata.contentMetadataViewModel && md.metadata.contentMetadataViewModel.metadataRows) || [];
       const part = rows[0] && rows[0].metadataParts && rows[0].metadataParts[0];
-      push({ id: lv.contentId, title: (md.title && md.title.content) || '', author: (part && part.text && part.text.content) || '', dur: secs(badge(lv.contentImage)) });
+      push({ id: lv.contentId, title: (md.title && md.title.content) || '', author: (part && part.text && part.text.content) || '', cid: ucIn(md.metadata), dur: secs(badge(lv.contentImage)) });
       return;
     }
     for (const k in n) walk(n[k]);
   };
   walk(d);
   return out.slice(0, 30);
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// Channels: header + tabs, tab contents, in-channel search, channel search, playlist contents.
+// All parsing is shape-tolerant (old *Renderer and new *ViewModel layouts) and walks the response.
+// ---------------------------------------------------------------------------------------------
+const UC = /^UC[\w-]{22}$/;
+const ucIn = (o) => {
+  if (!o || typeof o !== 'object') return '';
+  if (typeof o.browseId === 'string' && UC.test(o.browseId)) return o.browseId;
+  for (const k in o) { const r = ucIn(o[k]); if (r) return r; }
+  return '';
+};
+const dig = (o, path) => path.reduce((a, k) => (a == null ? a : a[k]), o);
+const imgSrc = (a) => {
+  const arr = Array.isArray(a) ? a : (a && (a.thumbnails || a.sources)) || [];
+  const u = arr.length ? (arr[arr.length - 1].url || '') : '';
+  return u.startsWith('//') ? 'https:' + u : u;
+};
+const firstSources = (o) => {            // first {sources:[{url}]} or {thumbnails:[{url}]} found inside o
+  if (!o || typeof o !== 'object') return '';
+  if (Array.isArray(o.sources) && o.sources[0] && o.sources[0].url) return imgSrc(o.sources);
+  if (Array.isArray(o.thumbnails) && o.thumbnails[0] && o.thumbnails[0].url) return imgSrc(o.thumbnails);
+  for (const k in o) { const r = firstSources(o[k]); if (r) return r; }
+  return '';
+};
+const badgeText = (o) => {
+  if (!o || typeof o !== 'object') return '';
+  if (o.thumbnailBadgeViewModel && typeof o.thumbnailBadgeViewModel.text === 'string') return o.thumbnailBadgeViewModel.text;
+  for (const k in o) { const r = badgeText(o[k]); if (r) return r; }
+  return '';
+};
+const partsOf = (md) => {                // every text part in a lockup's metadata rows
+  const rows = dig(md, ['metadata', 'contentMetadataViewModel', 'metadataRows']) || [];
+  const out = [];
+  rows.forEach((r) => (r.metadataParts || []).forEach((p) => { const t = dig(p, ['text', 'content']); if (t) out.push(t); }));
+  return out;
+};
+const contToken = (n) => {
+  if (!n || typeof n !== 'object') return '';
+  if (n.continuationCommand && n.continuationCommand.token) return n.continuationCommand.token;
+  for (const k in n) { const r = contToken(n[k]); if (r) return r; }
+  return '';
+};
+const isoNum = (s) => { const m = String(s || '').replace(/,/g, '').match(/\d+/); return m ? +m[0] : 0; };
+
+// Walks any browse/continuation/search response and returns {items, next, sorts}.
+// items: {t:'v'|'p'|'c'|'post', ...}  (v = video, p = playlist, c = channel)
+function parseItems(d) {
+  const items = [], seen = new Set(); let next = ''; const sorts = [];
+  const add = (it) => { const k = it.t + ':' + (it.id || it.text); if (!k || seen.has(k)) return; seen.add(k); items.push(it); };
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return;
+    for (const key of ['videoRenderer', 'gridVideoRenderer', 'compactVideoRenderer', 'playlistVideoRenderer']) {
+      const v = n[key];
+      if (v && v.videoId) {
+        const overlay = (v.thumbnailOverlays || []).map((o) => o.thumbnailOverlayTimeStatusRenderer).find(Boolean);
+        const ot = overlay ? text(overlay.text) : '';
+        const dur = v.lengthSeconds ? +v.lengthSeconds : secs(text(v.lengthText) || (/^[\d:]+$/.test(ot) ? ot : ''));
+        const live = !!((overlay && overlay.style === 'LIVE') || /LIVE/i.test(ot) || (v.badges || []).some((b) => /LIVE/i.test(JSON.stringify(b))));
+        add({ t: 'v', id: v.videoId, title: text(v.title) || text(v.headline), author: text(v.ownerText || v.longBylineText || v.shortBylineText),
+          cid: ucIn(v.ownerText || v.longBylineText || v.shortBylineText), dur, live,
+          meta: [text(v.shortViewCountText) || text(v.viewCountText), text(v.publishedTimeText)].filter(Boolean).join(' · ') });
+        return;
+      }
+    }
+    const reel = n.reelItemRenderer;
+    if (reel && reel.videoId) { add({ t: 'v', id: reel.videoId, title: text(reel.headline), author: '', cid: '', dur: 0, short: true, meta: text(reel.viewCountText) }); return; }
+    const sl = n.shortsLockupViewModel;
+    if (sl) {
+      const id = dig(sl, ['onTap', 'innertubeCommand', 'reelWatchEndpoint', 'videoId']) || (String(sl.entityId || '').match(/([\w-]{11})$/) || [])[1];
+      if (id) { add({ t: 'v', id, title: dig(sl, ['overlayMetadata', 'primaryText', 'content']) || '', author: '', cid: '', dur: 0, short: true, meta: dig(sl, ['overlayMetadata', 'secondaryText', 'content']) || '' }); return; }
+    }
+    const lv = n.lockupViewModel;
+    if (lv && lv.contentId) {
+      const md = dig(lv, ['metadata', 'lockupMetadataViewModel']) || {};
+      const title = dig(md, ['title', 'content']) || '';
+      const parts = partsOf(md);
+      if (lv.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO') {
+        add({ t: 'v', id: lv.contentId, title, author: parts[0] || '', cid: ucIn(md.metadata), dur: secs(badgeText(lv.contentImage)), meta: parts.slice(1).join(' · ') });
+        return;
+      }
+      if (lv.contentType === 'LOCKUP_CONTENT_TYPE_PLAYLIST' || lv.contentType === 'LOCKUP_CONTENT_TYPE_PODCAST') {
+        add({ t: 'p', id: lv.contentId, title, count: badgeText(lv.contentImage), thumb: firstSources(lv.contentImage), author: parts[0] || '' });
+        return;
+      }
+      if (lv.contentType === 'LOCKUP_CONTENT_TYPE_CHANNEL' && UC.test(lv.contentId)) {
+        add({ t: 'c', id: lv.contentId, title, handle: parts.find((x) => x.startsWith('@')) || '', subs: parts.find((x) => /subscriber/i.test(x)) || '', avatar: firstSources(lv.contentImage), desc: '' });
+        return;
+      }
+    }
+    for (const key of ['playlistRenderer', 'gridPlaylistRenderer']) {
+      const p = n[key];
+      if (p && p.playlistId) {
+        add({ t: 'p', id: p.playlistId, title: text(p.title), count: text(p.videoCountText) || text(p.videoCountShortText) || (p.videoCount ? p.videoCount + ' videos' : ''),
+          thumb: firstSources(p.thumbnail || p.thumbnails || p.thumbnailRenderer), author: text(p.longBylineText || p.shortBylineText) });
+        return;
+      }
+    }
+    for (const key of ['channelRenderer', 'gridChannelRenderer']) {
+      const c = n[key];
+      if (c && UC.test(c.channelId || '')) {
+        const sub = text(c.subscriberCountText), vids = text(c.videoCountText);
+        add({ t: 'c', id: c.channelId, title: text(c.title), handle: sub.startsWith('@') ? sub : '', subs: sub.startsWith('@') ? vids : sub, avatar: imgSrc(c.thumbnail), desc: text(c.descriptionSnippet) });
+        return;
+      }
+    }
+    const post = (n.backstagePostThreadRenderer && n.backstagePostThreadRenderer.post && n.backstagePostThreadRenderer.post.backstagePostRenderer) || n.backstagePostRenderer;
+    if (post && post.postId) {
+      add({ t: 'post', id: post.postId, text: text(post.contentText), when: text(post.publishedTimeText), likes: text(post.voteCount) || '', image: imgSrc(dig(post, ['backstageAttachment', 'backstageImageRenderer', 'image'])) });
+      return;
+    }
+    if (n.continuationItemRenderer) { const t = contToken(n.continuationItemRenderer); if (t) next = t; return; }
+    const chip = n.chipCloudChipRenderer, cvm = n.chipViewModel;
+    if (chip || cvm) {
+      const label = chip ? (text(chip.text) || '') : (cvm.text || '');
+      const tok = chip ? contToken(chip.navigationEndpoint) : contToken(cvm.tapCommand);
+      if (label && tok) sorts.push({ label, token: tok, on: !!(chip ? chip.isSelected : cvm.selected) });
+      return;
+    }
+    for (const k in n) walk(n[k]);
+  };
+  walk(d);
+  return { items, next, sorts };
+}
+
+const TAB_KEYS = { home: 'home', videos: 'videos', shorts: 'shorts', live: 'live', streams: 'live', playlists: 'playlists', community: 'posts', posts: 'posts' };
+const TAB_FALLBACK = { videos: 'EgZ2aWRlb3PyBgQKAjoA', shorts: 'EgZzaG9ydHPyBgUKA5oBAA%3D%3D', live: 'EgdzdHJlYW1z8gYECgJ6AA%3D%3D', playlists: 'EglwbGF5bGlzdHMgAQ%3D%3D', posts: 'Egljb21tdW5pdHnyBgQKAkoA' };
+const SEARCH_TAB = 'EgZzZWFyY2jyBgQKAloA';
+
+function parseTabs(d) {
+  const arr = dig(d, ['contents', 'twoColumnBrowseResultsRenderer', 'tabs']) || [];
+  const list = []; let search = '';
+  for (const t of arr) {
+    const tr = t.tabRenderer || t.expandableTabRenderer; if (!tr) continue;
+    const params = dig(tr, ['endpoint', 'browseEndpoint', 'params']) || '';
+    const title = tr.title || '';
+    if (t.expandableTabRenderer || /^search$/i.test(title)) { if (params) search = params; continue; }
+    const key = TAB_KEYS[title.trim().toLowerCase()];
+    if (key && !list.some((x) => x.key === key)) list.push({ key, title, params });
+  }
+  return { list, search };
+}
+
+function parseHeader(d, id) {
+  const md = (d.metadata && d.metadata.channelMetadataRenderer) || {};
+  const mf = (d.microformat && d.microformat.microformatDataRenderer) || {};
+  const o = { id: md.externalId || id, title: md.title || mf.title || '', desc: md.description || mf.description || '', avatar: imgSrc(md.avatar) || imgSrc(mf.thumbnail),
+    banner: '', handle: '', subs: '', videos: '', vanity: md.vanityChannelUrl || '' };
+  const c4 = dig(d, ['header', 'c4TabbedHeaderRenderer']);
+  if (c4) { o.title = o.title || c4.title || ''; o.banner = imgSrc(c4.banner); o.subs = text(c4.subscriberCountText); o.handle = text(c4.channelHandleText); o.videos = text(c4.videosCountText); o.avatar = o.avatar || imgSrc(c4.avatar); }
+  const vm = dig(d, ['header', 'pageHeaderRenderer', 'content', 'pageHeaderViewModel']);
+  if (vm) {
+    o.title = o.title || dig(d, ['header', 'pageHeaderRenderer', 'pageTitle']) || dig(vm, ['title', 'dynamicTextViewModel', 'text', 'content']) || '';
+    o.banner = o.banner || firstSources(vm.banner);
+    o.avatar = o.avatar || firstSources(vm.image);
+    o.desc = o.desc || dig(vm, ['description', 'descriptionPreviewViewModel', 'description', 'content']) || '';
+    for (const t of partsOf({ metadata: vm.metadata })) {
+      if (t.startsWith('@')) o.handle = o.handle || t;
+      else if (/subscriber/i.test(t)) o.subs = o.subs || t;
+      else if (/\bvideos?\b/i.test(t)) o.videos = o.videos || t;
+    }
+  }
+  if (!o.handle && /^\/@/.test(o.vanity)) o.handle = o.vanity.replace(/^\//, '');
+  if (!o.handle && /youtube\.com\/@/.test(o.vanity)) o.handle = '@' + o.vanity.split('/@')[1];
+  return o;
+}
+
+async function resolveChannel(h) {
+  h = String(h || '').trim();
+  if (UC.test(h)) return h;
+  if (!h) throw new Error('missing channel');
+  const url = /^https?:\/\//i.test(h) ? h : 'https://www.youtube.com/' + (/^(@|channel\/|c\/|user\/)/.test(h) ? h : '@' + h);
+  const d = await innertube('navigation/resolve_url', { url }, WEB);
+  const id = ucIn(d.endpoint) || ucIn(d);
+  if (!id) throw new Error('channel not found');
+  return id;
+}
+
+// /api/channel?id=UC..|h=@handle  &tab=home|videos|shorts|live|playlists|posts|search  [&p=tabParams] [&sp=searchParams] [&q=term] [&c=continuation]
+async function channelApi(q) {
+  const id = await resolveChannel(q.get('id') || q.get('h'));
+  const tab = q.get('tab') || 'videos', c = q.get('c') || '', term = q.get('q') || '';
+  let p = q.get('p') || '', sp = q.get('sp') || '';
+  if (c) { const r = parseItems(await innertube('browse', { continuation: c }, WEB)); return { id, tab, items: r.items, next: r.next, sorts: r.sorts }; }
+  const out = { id, tab };
+  if (!p && tab !== 'home' && !(tab === 'search' && sp)) {          // first call: also fetch header + tab list
+    const d0 = await innertube('browse', { browseId: id }, WEB);
+    const tabs = parseTabs(d0);
+    out.channel = parseHeader(d0, id); out.tabs = tabs.list; out.sp = tabs.search || SEARCH_TAB; sp = out.sp;
+    p = (tabs.list.find((t) => t.key === tab) || {}).params || TAB_FALLBACK[tab] || '';
+  } else if (tab === 'home') {
+    const d0 = await innertube('browse', { browseId: id }, WEB);
+    const tabs = parseTabs(d0), r = parseItems(d0);
+    return { id, tab, channel: parseHeader(d0, id), tabs: tabs.list, sp: tabs.search || SEARCH_TAB, items: r.items.slice(0, 60), next: '', sorts: [] };
+  }
+  const body = tab === 'search' ? { browseId: id, params: sp || SEARCH_TAB, query: term } : { browseId: id, params: p };
+  if (tab !== 'search' && !p) throw new Error('this channel has no ' + tab + ' tab');
+  const r = parseItems(await innertube('browse', body, WEB));
+  out.items = r.items; out.next = r.next; out.sorts = r.sorts;
+  return out;
+}
+
+// /api/playlist?id=PL..  [&c=continuation]
+async function playlistApi(q) {
+  const id = q.get('id') || '', c = q.get('c') || '';
+  if (!/^[\w-]{10,64}$/.test(id) && !c) throw new Error('bad playlist id');
+  if (c) { const r = parseItems(await innertube('browse', { continuation: c }, WEB)); return { id, items: r.items.filter((i) => i.t === 'v'), next: r.next }; }
+  const d = await innertube('browse', { browseId: 'VL' + id }, WEB);
+  const r = parseItems(d);
+  const title = text(dig(d, ['header', 'playlistHeaderRenderer', 'title'])) || dig(d, ['header', 'pageHeaderRenderer', 'pageTitle']) ||
+    text(dig(d, ['sidebar', 'playlistSidebarRenderer', 'items', 0, 'playlistSidebarPrimaryInfoRenderer', 'title'])) || (dig(d, ['metadata', 'playlistMetadataRenderer', 'title']) || '');
+  return { id, title, items: r.items.filter((i) => i.t === 'v'), next: r.next };
 }
 
 const CLIENTS = [
@@ -245,6 +464,7 @@ async function streams(id, poToken = '') {
       return {
         title: vd.title,
         author: vd.author,
+        cid: vd.channelId || '',
         dur: +vd.lengthSeconds || 0,
         video: muxed,
         audio,
@@ -291,6 +511,7 @@ async function streams(id, poToken = '') {
       return {
         title: vd.title,
         author: vd.author,
+        cid: vd.channelId || '',
         dur: +vd.lengthSeconds || 0,
         video: muxed,
         audio: aud[0] && aud[0].url,
@@ -325,14 +546,14 @@ async function pubStreams(id) {
       const a = (d.audioStreams || []).filter((s) => s.url).sort((x, y) => y.bitrate - x.bitrate);
       const am = a.find((s) => /mp4|m4a/.test(s.mimeType || '')) || a[0];
       if (!v.length && !am) throw new Error('empty');
-      return { title: d.title, author: d.uploader, dur: d.duration, video: v, audio: am && am.url, extractionClient: 'Public Piped via Worker' };
+      return { title: d.title, author: d.uploader, cid: (String(d.uploaderUrl || '').match(/(UC[\w-]{22})/) || [])[1] || '', dur: d.duration, video: v, audio: am && am.url, extractionClient: 'Public Piped via Worker' };
     }),
     ...PUB_INV.map((b) => async () => {
       const d = await get(`${b}/api/v1/videos/${id}?local=true`);
       const v = (d.formatStreams || []).map((s) => ({ url: s.url, h: parseInt(s.qualityLabel) || 0 }));
       const a = (d.adaptiveFormats || []).filter((s) => (s.type || '').startsWith('audio')).sort((x, y) => y.bitrate - x.bitrate);
       if (!v.length && !a.length) throw new Error('empty');
-      return { title: d.title, author: d.author, dur: d.lengthSeconds, video: v, audio: a[0] && a[0].url, extractionClient: 'Public Invidious via Worker' };
+      return { title: d.title, author: d.author, cid: d.authorId || '', dur: d.lengthSeconds, video: v, audio: a[0] && a[0].url, extractionClient: 'Public Invidious via Worker' };
     }),
   ];
   try { return await Promise.any(jobs.map((j) => j())); }
@@ -494,7 +715,9 @@ const handleObj = {
     try {
       if (u.pathname === '/api/ping') return json(200, { ok: true });
       if (u.pathname === '/api/bg-proxy') return await bgProxy(req);
-      if (u.pathname === '/api/search') return json(200, await search(u.searchParams.get('q') || ''));
+      if (u.pathname === '/api/search') return json(200, await search(u.searchParams.get('q') || '', u.searchParams.get('type') || ''));
+      if (u.pathname === '/api/channel') return json(200, await channelApi(u.searchParams));
+      if (u.pathname === '/api/playlist') return json(200, await playlistApi(u.searchParams));
       if (u.pathname === '/api/diag') return json(200, await diag(req, u.searchParams.get('id') || 'HwAPLk_sQ3w'));
       if (u.pathname === '/api/pub') return json(200, await pubStreams(u.searchParams.get('id')));
       if (u.pathname === '/api/comments') return json(200, await comments(u.searchParams.get('id'), u.searchParams.get('c') || ''));
