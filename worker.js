@@ -579,7 +579,7 @@ const cleanInstanceUrl = (raw) => {
   try {
     const u = new URL(String(raw || '').trim());
     if (u.protocol !== 'https:' || u.username || u.password || u.port && u.port !== '443') return '';
-    if (/\.(onion|i2p|ygg)$/i.test(u.hostname) || /^(localhost|127\.|10\.|192\.168\.)/i.test(u.hostname)) return '';
+    if (/\.(onion|i2p|ygg|local|internal)$/i.test(u.hostname) || /^(localhost|127\.|10\.|192\.168\.|169\.254\.)/i.test(u.hostname) || /^\[.*\]$/.test(u.hostname)) return '';
     return u.origin.replace(/\/$/, '');
   } catch { return ''; }
 };
@@ -588,11 +588,14 @@ async function discoverPublicInstances(force = false) {
   if (INSTANCE_FLIGHT) return INSTANCE_FLIGHT;
   INSTANCE_FLIGHT = (async () => {
     const sourceErrors = [];
-    const fetchText = async (url) => {
-      const r = await fetch(url, { headers: { 'user-agent': 'PTTube-instance-discovery/1.0', accept: 'text/plain, application/json' }, signal: AbortSignal.timeout(9000) });
+    const fetchText = async (url, accept = 'text/plain, application/json') => {
+      const r = await fetch(url, { headers: { 'user-agent': 'PTTube-instance-discovery/1.0 (+public instance lookup)', accept }, signal: AbortSignal.timeout(9000) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.text();
     };
+    const fetchJson = async (url) => JSON.parse(await fetchText(url, 'application/json'));
+
+    // Official/community-maintained directories.
     let piped = [];
     try {
       const md = await fetchText('https://raw.githubusercontent.com/TeamPiped/documentation/main/content/docs/public-instances/index.md');
@@ -601,18 +604,67 @@ async function discoverPublicInstances(force = false) {
         const cells = line.split('|').map((x) => x.trim());
         return cleanInstanceUrl(cells.find((x) => /^https:\/\//i.test(x)) || '');
       }).filter(Boolean);
-    } catch (e) { sourceErrors.push('Piped list: ' + String(e.message || e).slice(0, 100)); }
+    } catch (e) { sourceErrors.push('Piped directory: ' + String(e.message || e).slice(0, 100)); }
+
     let inv = [];
     try {
-      const raw = await fetchText('https://api.invidious.io/instances.json?sort_by=health');
-      const rows = JSON.parse(raw);
+      const rows = await fetchJson('https://api.invidious.io/instances.json?sort_by=health');
       inv = (Array.isArray(rows) ? rows : []).map((row) => {
         const info = Array.isArray(row) ? row[1] : null;
         if (!info || (info.type && info.type !== 'https')) return '';
         return cleanInstanceUrl(info.uri || '');
       }).filter(Boolean);
-    } catch (e) { sourceErrors.push('Invidious list: ' + String(e.message || e).slice(0, 100)); }
+    } catch (e) { sourceErrors.push('Invidious directory: ' + String(e.message || e).slice(0, 100)); }
+
+    // Community/forum discovery. Search only public, read-only endpoints on Reddit and Lemmy;
+    // never follow links supplied by posts. Only URLs extracted from relevant posts are candidates.
+    const forumPiped = [], forumInv = [];
+    const forumSources = [
+      { name: 'Reddit Piped', kind: 'piped', url: 'https://www.reddit.com/search.json?q=pipedapi&type=link&sort=new&limit=50' },
+      { name: 'Reddit Invidious', kind: 'inv', url: 'https://www.reddit.com/search.json?q=invidious%20instance&type=link&sort=new&limit=50' },
+      { name: 'Lemmy Piped', kind: 'piped', url: 'https://lemmy.world/api/v3/search?q=pipedapi&type_=Posts&sort=New&limit=50' },
+      { name: 'Lemmy Invidious', kind: 'inv', url: 'https://lemmy.world/api/v3/search?q=invidious%20instance&type_=Posts&sort=New&limit=50' }
+    ];
+    const blockedForumHosts = /(^|\.)(reddit\.com|redd\.it|lemmy\.world|github\.com|githubusercontent\.com|youtube\.com|youtu\.be|google\.com|wikipedia\.org|archive\.org)$/i;
+    const postStrings = (root) => {
+      const out = [], seen = new Set();
+      const walk = (v, depth = 0, key = '') => {
+        if (depth > 8 || v == null) return;
+        if (typeof v === 'string') {
+          if (/^(title|selftext|body|url|link|description|content|name|permalink)$/i.test(key) && v.length < 20000 && !seen.has(v)) { seen.add(v); out.push(v); }
+          return;
+        }
+        if (Array.isArray(v)) { for (const x of v.slice(0, 150)) walk(x, depth + 1, key); return; }
+        if (typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, depth + 1, k);
+      };
+      walk(root); return out.join('\n');
+    };
+    const extractForumUrls = (text) => [...text.matchAll(/https?:\/\/[^\s<>"'`]+/gi)]
+      .map((m) => m[0].replace(/[)\]},.;!?]+$/g, ''))
+      .filter(Boolean);
+    await Promise.all(forumSources.map(async (src) => {
+      try {
+        const data = await fetchJson(src.url);
+        const text = postStrings(data);
+        const relevant = src.kind === 'piped' ? /\bpiped\b/i.test(text) : /invidious/i.test(text);
+        if (!relevant) return;
+        for (const raw of extractForumUrls(text)) {
+          let host = '';
+          try { host = new URL(raw).hostname.toLowerCase(); } catch { continue; }
+          if (blockedForumHosts.test(host)) continue;
+          const looksLikeType = src.kind === 'piped'
+            ? /piped/i.test(host)
+            : /(^|\.)invidious\./i.test(host) || /(^|\.)(inv|iv)\./i.test(host) || /(^|\.)yewtu\.be$/i.test(host) || /(^|\.)yt\./i.test(host);
+          if (!looksLikeType) continue;
+          const base = cleanInstanceUrl(raw);
+          if (base) (src.kind === 'piped' ? forumPiped : forumInv).push(base);
+        }
+      } catch (e) { sourceErrors.push(src.name + ': ' + String(e.message || e).slice(0, 100)); }
+    }));
+
     const unique = (a) => [...new Set(a)].slice(0, 50);
+    const allPiped = unique([...PUB_PIPED, ...piped, ...forumPiped]);
+    const allInv = unique([...PUB_INV, ...inv, ...forumInv]);
     const testPool = async (urls, kind) => {
       const checks = await Promise.all(urls.map(async (base) => {
         try {
@@ -629,11 +681,17 @@ async function discoverPublicInstances(force = false) {
       return checks.filter(Boolean);
     };
     const [goodPiped, goodInv] = await Promise.all([
-      testPool(unique([...PUB_PIPED, ...piped]), 'piped'),
-      testPool(unique([...PUB_INV, ...inv]), 'inv')
+      testPool(allPiped, 'piped'),
+      testPool(allInv, 'inv')
     ]);
-    const data = { piped: unique(goodPiped), inv: unique(goodInv), discovered: { piped: piped.length, inv: inv.length }, checked: { piped: goodPiped.length, inv: goodInv.length }, sourceErrors, checkedAt: new Date().toISOString() };
-    // Keep a usable fallback pool if both discovery feeds are temporarily unavailable.
+    const goodPipedSet = new Set(goodPiped), goodInvSet = new Set(goodInv);
+    const data = {
+      piped: unique(goodPiped), inv: unique(goodInv),
+      discovered: { piped: piped.length, inv: inv.length, forumPiped: unique(forumPiped).length, forumInv: unique(forumInv).length },
+      checked: { piped: goodPiped.length, inv: goodInv.length, forumPiped: unique(forumPiped).filter((x) => goodPipedSet.has(x)).length, forumInv: unique(forumInv).filter((x) => goodInvSet.has(x)).length },
+      sourceErrors, checkedAt: new Date().toISOString()
+    };
+    // Keep a usable fallback pool if all discovered/known candidates fail their API checks.
     if (!data.piped.length) data.piped = PUB_PIPED.slice();
     if (!data.inv.length) data.inv = PUB_INV.slice();
     INSTANCE_CACHE = { t: Date.now(), data };
@@ -641,7 +699,6 @@ async function discoverPublicInstances(force = false) {
   })().finally(() => { INSTANCE_FLIGHT = null; });
   return INSTANCE_FLIGHT;
 }
-
 async function pubStreams(id) {
   if (!/^[\w-]{11}$/.test(id || '')) throw new Error('bad id');
   const get = async (url) => {
