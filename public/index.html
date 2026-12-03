@@ -358,6 +358,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
     <div id="feedwrap" class="hide"><h3><span id="ft">Up next</span><button id="bfeedref" type="button" title="Fetch fresh suggestions">Refresh</button></h3><div id="feed"></div></div>
     <div id="diagtools" style="padding:14px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
       <button id="bdiag" type="button">Run browser diagnostics</button>
+      <button id="bbuiltinhealth" type="button">Test built-in server stability</button>
       <button id="bcopydiag" type="button" disabled>Copy report</button>
       <button id="bprobe" type="button">Test all public servers</button>
       <button id="brefreshinstances" type="button">Refresh server list</button>
@@ -822,6 +823,130 @@ async function runBrowserDiagnostics() {
   button.disabled = false;
 }
 $('#bdiag').addEventListener('click', runBrowserDiagnostics);
+
+/* ---------- built-in extraction stability test ----------
+   Runs three fresh extraction attempts so the short-lived Worker cache does not
+   make one successful response look like sustained health. No tokens or URLs
+   are written into the report. */
+async function runBuiltinHealth() {
+  const button = $('#bbuiltinhealth');
+  const status = $('#diagstatus');
+  button.disabled = true;
+  $('#bdiag').disabled = true;
+  $('#bcopydiag').disabled = true;
+  const lines = [
+    'PTTube built-in server stability report',
+    'Time: ' + new Date().toISOString(),
+    'Worker: ' + base(),
+    'Test video: HwAPLk_sQ3w',
+    'Method: 3 fresh extraction attempts (bypasses the Worker extraction cache), followed by a one-byte media-proxy range check for each successful extraction.',
+    'Credentials, tokens, cookies and media URLs: omitted',
+    ''
+  ];
+  const samples = [];
+  const classify = (message, statusCode) => {
+    const m = String(message || '').toLowerCase();
+    if (/sign in to confirm|not a bot|bot.?guard|po.?token|attestation/.test(m)) return 'YouTube anti-bot / attestation rejection';
+    if (/429|too many requests|rate limit/.test(m) || statusCode === 429) return 'rate limited';
+    if (/timeout|aborted/.test(m)) return 'timeout / aborted request';
+    if (/sabr|unsupported app|playability|video unavailable|private video|unavailable/.test(m)) return 'YouTube player / format restriction';
+    if (/fetch failed|network|dns|connect/.test(m)) return 'network / upstream connection failure';
+    return 'unclassified extraction failure';
+  };
+  try {
+    for (let i = 0; i < 3; i++) {
+      status.textContent = `Testing built-in server stability (${i + 1}/3)…`;
+      const t0 = performance.now();
+      const sample = { attempt: i + 1, extractionMs: null, extraction: 'not tested', proxy: 'not tested' };
+      try {
+        const r = await fetch(api('streams', { id: 'HwAPLk_sQ3w', fresh: '1' }), {
+          cache: 'no-store', credentials: 'omit', headers: { accept: 'application/json' }
+        });
+        const raw = await r.text();
+        let data = null;
+        try { data = JSON.parse(raw); } catch {}
+        sample.extractionMs = Math.round(performance.now() - t0);
+        if (!r.ok) {
+          const msg = (data && data.error) || raw.slice(0, 260) || ('HTTP ' + r.status);
+          sample.extraction = `FAIL HTTP ${r.status}: ${msg}`;
+          sample.category = classify(msg, r.status);
+        } else {
+          const videos = Array.isArray(data && data.video) ? data.video.filter(x => x && x.url) : [];
+          const hasAudio = !!(data && data.audio);
+          if (!videos.length && !hasAudio) {
+            sample.extraction = 'FAIL: response contained no usable video or audio formats';
+            sample.category = 'empty extraction response';
+          } else {
+            sample.extraction = `OK: ${videos.length} video formats, audio=${hasAudio}`;
+            const candidate = videos[0] && videos[0].url;
+            if (candidate) {
+              try {
+                const pr = await fetch(candidate, {
+                  method: 'GET', headers: { range: 'bytes=0-0' }, cache: 'no-store', credentials: 'omit'
+                });
+                const contentType = pr.headers.get('content-type') || 'n/a';
+                const contentRange = pr.headers.get('content-range') || 'n/a';
+                sample.proxy = `HTTP ${pr.status}; type=${contentType}; range=${contentRange}`;
+                sample.proxyOk = pr.ok || pr.status === 206;
+                await pr.body?.cancel();
+              } catch (e) {
+                sample.proxy = 'FETCH FAILED: ' + conciseError(e);
+                sample.proxyOk = false;
+              }
+            } else {
+              sample.proxy = 'SKIPPED: no video URL was returned (audio-only result)';
+            }
+          }
+        }
+      } catch (e) {
+        sample.extractionMs = Math.round(performance.now() - t0);
+        sample.extraction = 'FETCH FAILED: ' + conciseError(e);
+        sample.category = classify(e && e.message);
+      }
+      samples.push(sample);
+      if (i < 2) await new Promise(resolve => setTimeout(resolve, 1200));
+    }
+    const successes = samples.filter(x => x.extraction.startsWith('OK')).length;
+    const proxyTests = samples.filter(x => x.proxyOk !== undefined);
+    const proxySuccesses = proxyTests.filter(x => x.proxyOk).length;
+    const times = samples.filter(x => x.extractionMs !== null).map(x => x.extractionMs).sort((a,b)=>a-b);
+    const median = times.length ? times[Math.floor(times.length / 2)] + ' ms' : 'n/a';
+    const failures = samples.filter(x => !x.extraction.startsWith('OK'));
+    const proxyFailures = proxyTests.filter(x => !x.proxyOk);
+    const overall = successes === 3 && proxyFailures.length === 0 ? 'STABLE in this short test'
+      : successes > 0 ? 'INTERMITTENT / DEGRADED'
+      : 'UNAVAILABLE in this test';
+    lines.push('Overall: ' + overall);
+    lines.push(`Extraction success: ${successes}/3 | median response time: ${median}`);
+    lines.push(`Media proxy checks: ${proxySuccesses}/${proxyTests.length} passed` +
+      (proxyTests.length < 3 ? ' (some attempts had no video URL to test)' : ''));
+    lines.push('');
+    samples.forEach(x => {
+      lines.push(`Attempt ${x.attempt}: ${x.extraction} (${x.extractionMs ?? 'n/a'} ms)`);
+      lines.push('  Media proxy: ' + x.proxy);
+      if (x.category) lines.push('  Failure type: ' + x.category);
+    });
+    if (failures.length) {
+      const cats = [...new Set(failures.map(x => x.category).filter(Boolean))];
+      lines.push('', 'Observed extraction failure types: ' + (cats.join('; ') || 'see attempt details'));
+    }
+    lines.push('', 'Interpretation:');
+    lines.push('- 3/3 extraction successes only means the built-in route was stable during these few minutes, not guaranteed long-term uptime.');
+    lines.push('- Mixed successes indicate intermittent behavior; compare timestamps and failure types on repeat runs.');
+    lines.push('- Extraction success with proxy failure points to media delivery, signed-URL, or range handling rather than metadata extraction.');
+    lines.push('- Repeated bot verification errors point to YouTube refusing the Worker egress/client, not the PTTube page being offline.');
+    lines.push('- This test uses a fixed public test video; a video-specific restriction can affect the result.');
+    showReport(lines, overall + ' — ' + successes + '/3 extraction attempts succeeded.');
+  } catch (e) {
+    lines.push('Health test failed unexpectedly: ' + conciseError(e));
+    showReport(lines, 'Built-in health test failed.');
+  } finally {
+    button.disabled = false;
+    $('#bdiag').disabled = false;
+  }
+}
+$('#bbuiltinhealth').addEventListener('click', runBuiltinHealth);
+
 $('#bcopydiag').addEventListener('click', async () => {
   const value = $('#diagreport').value;
   try {
