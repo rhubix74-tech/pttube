@@ -773,12 +773,12 @@ function renderGrid(items,title){
 }
 async function doSearch(v){
   v=v.trim();if(!v)return;
-  const cr=chanRef(v);if(cr)return openChan(cr);
-  closeChan();
+  const cr=chanRef(v);if(cr){hideStage();return openChan(cr)}
+  closeChan();hideStage();
   const id=idFrom(v);if(id)return play({id,title:'',author:'',dur:0});
   intBump({title:v,author:''},1.5);
   $('#gt').textContent='Searching…';$('#grid').innerHTML='<div class="spin" style="grid-column:1/-1">Asking the built-in server…</div>';
-  try{renderGrid(await search(v),`Results for “${v}”`)}
+  try{renderMixed(await search(v),`Results for “${v}”`,false,true)}
   catch(e){$('#gt').textContent='Search failed';$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">The built-in server did not answer (or YouTube refused it). Check the server address and access token in Settings, or turn on the public fallback servers.</div>'}
 }
 function renderList(){
@@ -827,7 +827,7 @@ async function play(item,fromList,isDefault){
 }
 const lowestMuxed=s=>{const vs=((s&&s.video)||[]).filter(x=>x&&x.url).sort((a,b)=>(a.h||9999)-(b.h||9999));return vs[0]?vs[0].url:''};
 function load(){
-  if(!cur||!cur._s)return;const s=cur._s,v=$('#v'),fresh=!!cur._new;cur._new=false;let t=v.currentTime||0,keep=!!v.src&&!fresh;if(fresh){const rp=getPos()[cur.id];if(rp&&rp>10){t=rp;keep=true}}
+  if(!cur||!cur._s)return;const s=cur._s,v=$('#v'),fresh=!!cur._new;cur._new=false;let t=fresh?0:(v.currentTime||0),keep=!!v.src&&!fresh;if(fresh){const rp=getPos()[cur.id];if(rp&&rp>10){t=rp;keep=true}}
   const music=S.mode==='music';
   let src;
   if (music) {
@@ -948,6 +948,7 @@ const compact=n=>{try{return new Intl.NumberFormat('en',{notation:'compact'}).fo
 const absUrl=(u,b)=>!u?'':u.startsWith('//')?'https:'+u:u.startsWith('/')?b+u:u;
 const noBuiltin=()=>new Error('The built-in server is off and the public servers are disabled');
 let CH=null;
+function hideStage(){try{$('#v').pause()}catch(e){}$('#stage').classList.add('hide');$('#feedwrap').classList.add('hide');$('#cmt').classList.add('hide')}
 function setBy(i){const b=$('#by');b.textContent=i.author||'';b.dataset.cid=i.cid||'';b.dataset.cn=i.author||'';b.classList.toggle('ch',!!i.author)}
 function closeChan(restore){
   const c=CH;CH=null;$('#chan').classList.add('hide');$('#chan').innerHTML='';
@@ -965,7 +966,7 @@ async function searchChannels(q){
     return d.filter(i=>i.authorId).map(i=>({t:'c',id:i.authorId,title:i.author,handle:i.channelHandle||'',subs:i.subCount!=null?compact(i.subCount)+' subscribers':'',avatar:absUrl(((i.authorThumbnails||[]).slice(-1)[0]||{}).url,b),desc:i.description||''}))})}
 }
 async function doChanSearch(v){
-  v=v.trim();if(!v)return;closeChan();
+  v=v.trim();if(!v)return;closeChan();hideStage();
   $('#gt').textContent='Searching channels…';$('#grid').innerHTML='<div class="spin" style="grid-column:1/-1">Looking for channels…</div>';
   try{renderMixed(await searchChannels(v),`Channels for “${v}”`)}
   catch(e){$('#gt').textContent='Channel search failed';$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">Could not search channels: '+esc(conciseError(e))+'</div>'}
@@ -974,15 +975,23 @@ function mixCard(i,n){
   if(i.t==='post')return `<div class="card post"><div class="cb"><p>${esc(i.text)}</p><small>${esc([i.when,i.likes?'👍 '+i.likes:''].filter(Boolean).join(' · '))}</small></div></div>`;
   if(i.t==='c')return `<div class="card" data-n="${n}"><div class="th chav"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(i.avatar||'')}" alt=""></div><div class="cb"><p>${esc(i.title)}</p><small>${esc([i.handle,i.subs].filter(Boolean).join(' · '))}</small>${i.desc?`<small style="display:block">${esc(i.desc)}</small>`:''}</div></div>`;
   if(i.t==='p')return `<div class="card" data-n="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(i.thumb||'')}" alt=""><span>${esc(i.count||'')}</span></div><div class="cb"><p>${esc(i.title)}</p><small>Playlist</small></div></div>`;
-  return `<div class="card" data-n="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(thumb(i.id))}" alt=""><span>${i.live?'LIVE':fmt(i.dur)}</span></div>
+  return `<div class="card" data-n="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(thumb(i.id))}" alt=""><span>${i.live?'LIVE':i.short&&!i.dur?'SHORT':fmt(i.dur)}</span></div>
     <div class="cb"><p>${esc(i.title)}</p><small class="${i.author?'ch':''}" data-cid="${esc(i.cid||'')}" data-cn="${esc(i.author||'')}">${esc(i.author)}</small>${i.meta?`<small style="display:block">${esc(i.meta)}</small>`:''}</div>
     <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button></div></div>`;
 }
-function renderMixed(items,title,more){
+function renderMixed(items,title,more,group){
   $('#gt').textContent=title;
-  let hidden=0;const vis=items.filter(i=>{if(i.t==='v'&&blocked(i)){hidden++;return false}return true});
+  let hidden=0;let vis=items.filter(i=>{if((i.t==='v'||!i.t)&&blocked(i)){hidden++;return false}return true});
+  let heads={};
+  if(group){
+    const ch=vis.filter(i=>i.t==='c'),sh=vis.filter(i=>i.t!=='c'&&i.short),lg=vis.filter(i=>i.t!=='c'&&!i.short);
+    vis=[...ch,...lg,...sh];
+    if(ch.length)heads[0]='Channels';
+    if(lg.length&&(ch.length||sh.length))heads[ch.length]='Videos';
+    if(sh.length)heads[ch.length+lg.length]='Shorts';
+  }
   results=vis;
-  $('#grid').innerHTML=vis.map((i,n)=>mixCard(i,n)).join('')
+  $('#grid').innerHTML=vis.map((i,n)=>(heads[n]?`<h4 class="grp" style="grid-column:1/-1;margin:10px 0 0">${heads[n]}</h4>`:'')+mixCard(i,n)).join('')
     +(hidden?`<div class="empty" style="grid-column:1/-1">${hidden} hidden by the classroom filter.</div>`:'')
     +(more?'<div style="grid-column:1/-1;text-align:center"><button id="chmore" type="button">Load more</button></div>':'')
     ||'<div class="empty" style="grid-column:1/-1">Nothing here.</div>';
@@ -990,7 +999,7 @@ function renderMixed(items,title,more){
 async function openChan(ref,tab){
   const prev=CH?CH.prev:{html:$('#grid').innerHTML,title:$('#gt').textContent,results};
   CH={ref,tab:tab||'videos',info:null,tabs:[],sp:'',items:[],next:'',sorts:[],q:'',sort:'',busy:false,pl:null,prev};
-  $('#chan').classList.remove('hide');drawChan();
+  hideStage();$('#chan').classList.remove('hide');drawChan();
   $('#gt').textContent='Loading channel…';$('#grid').innerHTML='<div class="spin" style="grid-column:1/-1">Loading channel…</div>';
   scrollTo({top:0,behavior:'smooth'});
   await chanLoad();
