@@ -356,7 +356,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
     </div>
     <div id="cmt" class="hide"><h3>Comments <small id="cmtn"></small></h3><div id="cmts"></div><div id="cmtl"></div><button id="cmtm" type="button" style="display:none">Load more</button><small class="cmro">View only</small></div>
     <div id="feedwrap" class="hide"><h3><span id="ft">Up next</span><button id="bfeedref" type="button" title="Fetch fresh suggestions">Refresh</button></h3><div id="feed"></div></div>
-    <div id="diagtools" style="padding:14px 0;display:none;gap:8px;flex-wrap:wrap;align-items:flex-start">
+    <div id="diagtools" style="padding:14px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
       <button id="bdiag" type="button">Run browser diagnostics</button>
       <button id="bcopydiag" type="button" disabled>Copy report</button>
       <button id="bprobe" type="button">Test all public servers</button>
@@ -376,7 +376,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
     <div id="list"></div>
   </aside>
 </main>
-<footer style="text-align:center;padding:6px 0 18px"><a href="#" id="khlink" style="font-size:11px;color:var(--mu);opacity:.5;text-decoration:none;margin-right:12px">shortcuts</a><a href="#" id="diaglink" style="font-size:11px;color:var(--mu);opacity:.5;text-decoration:none">diagnostics</a></footer>
+<footer style="text-align:center;padding:6px 0 18px"><a href="#" id="khlink" style="font-size:11px;color:var(--mu);opacity:.5;text-decoration:none;margin-right:12px">shortcuts</a><span style="font-size:11px;color:var(--mu);opacity:.65">diagnostics always available above</span></footer>
 
 <dialog id="dlg">
   <h2 style="margin-top:0;font-family:'Bricolage Grotesque',system-ui">Settings</h2>
@@ -1411,12 +1411,8 @@ $('#s_resetint').onclick=()=>{INT={};try{localStorage.removeItem('pt_int')}catch
 $('#s_wipe').onclick=()=>{if(confirm('Erase settings, queue, history and saved videos from this browser?')){localStorage.removeItem('pt_s');localStorage.removeItem('pt_d');localStorage.removeItem('pt_int');localStorage.removeItem('pt_feed');localStorage.removeItem('pt_log');location.reload()}};
 
 
-/* ---------- diagnostics gate (light client-side check, keeps casual viewers out) ---------- */
-const dh=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return 4294967296*(2097151&b)+(a>>>0)};
-function showDiag(){$('#diagtools').style.display='flex';$('#diaglink').style.display='none'}
-try{if(sessionStorage.getItem('pt_diag')==='1')showDiag()}catch(e){}
-$('#diaglink').onclick=e=>{e.preventDefault();const p=prompt('Diagnostics password');if(p===null)return;
-  if(dh(p)===5188561922219422){try{sessionStorage.setItem('pt_diag','1')}catch(e){}showDiag()}else alert('Incorrect password')};
+/* ---------- diagnostics panel: always visible ---------- */
+$('#diagtools').style.display='flex';
 
 
 /* ---------- themes, shortcuts and quality-of-life ---------- */
