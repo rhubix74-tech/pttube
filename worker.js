@@ -60,22 +60,14 @@ const text = (o) => (o && (o.simpleText || (o.runs || []).map((x) => x.text).joi
 const secs = (s) => (s || '').split(':').reverse().reduce((a, v, i) => a + (+v || 0) * 60 ** i, 0);
 
 async function search(q, type) {
-  const d = await innertube('search', { query: q, params: type === 'channel' ? 'EgIQAg%3D%3D' : 'EgIQAQ%3D%3D' }, WEB);
-  if (type === 'channel') return parseItems(d).items.filter((i) => i.t === 'c').slice(0, 30);
-  const out = [];
-  const walk = (n) => {
-    if (!n || typeof n !== 'object') return;
-    if (n.videoRenderer && n.videoRenderer.videoId) {
-      const v = n.videoRenderer;
-      out.push({
-        id: v.videoId, title: text(v.title), author: text(v.ownerText || v.longBylineText), cid: ucIn(v.ownerText || v.longBylineText),
-        dur: secs(text(v.lengthText)), thumb: `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`,
-      });
-      return;
-    }
-    for (const k in n) walk(n[k]);
-  };
-  walk(d);
+  if (type === 'channel') return parseItems(await innertube('search', { query: q, params: 'EgIQAg%3D%3D' }, WEB)).items.filter((i) => i.t === 'c').slice(0, 30);
+  // Unfiltered search: videos, channels and a shorts shelf together. Playlists/posts are dropped.
+  const d = await innertube('search', { query: q }, WEB);
+  const out = []; let chans = 0;
+  for (const i of parseItems(d).items) {
+    if (i.t === 'v') out.push({ ...i, thumb: `https://i.ytimg.com/vi/${i.id}/mqdefault.jpg` });
+    else if (i.t === 'c' && chans < 5) { chans++; out.push(i); }
+  }
   return out;
 }
 
@@ -231,9 +223,10 @@ function parseItems(d) {
         const overlay = (v.thumbnailOverlays || []).map((o) => o.thumbnailOverlayTimeStatusRenderer).find(Boolean);
         const ot = overlay ? text(overlay.text) : '';
         const dur = v.lengthSeconds ? +v.lengthSeconds : secs(text(v.lengthText) || (/^[\d:]+$/.test(ot) ? ot : ''));
+        const isShort = !!(dig(v, ['navigationEndpoint', 'reelWatchEndpoint']) || (overlay && overlay.style === 'SHORTS'));
         const live = !!((overlay && overlay.style === 'LIVE') || /LIVE/i.test(ot) || (v.badges || []).some((b) => /LIVE/i.test(JSON.stringify(b))));
         add({ t: 'v', id: v.videoId, title: text(v.title) || text(v.headline), author: text(v.ownerText || v.longBylineText || v.shortBylineText),
-          cid: ucIn(v.ownerText || v.longBylineText || v.shortBylineText), dur, live,
+          cid: ucIn(v.ownerText || v.longBylineText || v.shortBylineText), dur, live, short: isShort,
           meta: [text(v.shortViewCountText) || text(v.viewCountText), text(v.publishedTimeText)].filter(Boolean).join(' · ') });
         return;
       }
