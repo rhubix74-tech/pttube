@@ -320,6 +320,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
 [data-theme=dark-depth] .shield::before,[data-theme=light-depth] .shield::before{background:radial-gradient(circle at 35% 30%,#fff 0,var(--ac) 45%,#16337a 100%);box-shadow:0 0 6px var(--ac),inset 0 -1px 2px #0006}
 [data-theme=dark-depth] .logo .mark,[data-theme=light-depth] .logo .mark{filter:drop-shadow(0 2px 2px #0008)}
 [data-theme=dark-depth] h2,[data-theme=dark-depth] h3,[data-theme=dark-depth] .cb p,[data-theme=light-depth] h2,[data-theme=light-depth] h3,[data-theme=light-depth] .cb p{text-shadow:var(--glow)}
+#compatbar{display:flex;gap:10px;align-items:center;padding:6px 20px;font-size:13px;color:var(--mu);background:var(--sf2);border-bottom:1px solid var(--bd)}#compatbar[hidden]{display:none}#compatbar button{margin-left:auto;padding:1px 9px;font-size:12px}
 </style>
 </head>
 <body>
@@ -332,6 +333,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <button id="btheme" title="Switch theme (T)">🎨</button>
   <button id="bset" title="Settings">Settings</button>
 </header>
+<div id="compatbar" hidden><span>Compatibility mode is on. PTTube is using public servers only, so search and video can load slowly or fail. Turn it off in Settings.</span><button id="compatx" title="Hide for this session">Hide</button></div>
 
 <main>
   <section>
@@ -393,6 +395,8 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <label>Filter PIN (needed to change these settings while the filter is on)</label>
   <input type="password" id="e_pin" placeholder="optional">
 
+  <label class="chk"><input type="checkbox" id="s_compat"> Compatibility mode</label>
+  <small>Turns off the built-in server and the attestation step, and uses only the public Piped/Invidious servers. Search and video can load slowly, or fail when those servers are busy. Your previous settings come back when you turn it off.</small>
   <label>Built-in server</label>
   <small>PTTube's own Cloudflare Worker handles search, streaming and downloads. Leave the address blank when the page is served from the same Worker; on a different site, or when opened as a file, enter its address.</small>
   <label>Server address</label><input id="s_server" placeholder="https://pttube.yourname.workers.dev">
@@ -653,7 +657,7 @@ async function streams(id){
     if(!m.on())continue;
     const t0=performance.now();
     try{
-      msg('Trying: '+m.name+'…');
+      msg('Trying: '+m.name+'…'+(S.compat?' (compatibility mode can take a while)':''));
       const d=await m.run(id);
       if(!d||(!(d.video&&d.video.length)&&!d.audio))throw new Error('no playable streams');
       plog('src',m.name,true,performance.now()-t0,'');msg('');
@@ -932,7 +936,9 @@ function blocked(i){
 
 /* ---------- UI ---------- */
 const fmt=s=>{s=+s;if(!s||s<0)return'';const h=s/3600|0,m=(s%3600)/60|0,x=s%60|0;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
-function applyTheme(){document.documentElement.dataset.theme=S.theme;
+var compatHidden=false;
+function applyCompat(){const b=$('#compatbar');if(b)b.hidden=!S.compat||compatHidden}
+function applyTheme(){document.documentElement.dataset.theme=S.theme;applyCompat();
   $('#shield').textContent=S.edu.on?'classroom filter on':'classroom filter off'}
 function openLibrary(){
   closeChan();$('#q').value='';tab='favs';renderList();
@@ -1339,22 +1345,29 @@ async function openBlank(kind){
 $('#s_blank').onclick=()=>openBlank('blank');$('#s_blob').onclick=()=>openBlank('blob');
 
 /* ---------- settings ---------- */
+function lockCompat(){const c=$('#s_compat').checked;['#s_builtin','#s_fb','#s_pot'].forEach(i=>$(i).disabled=c);if(c){$('#s_builtin').checked=false;$('#s_fb').checked=true;$('#s_pot').checked=false}}
 function openSet(){
   if(S.edu.on&&S.edu.pin){const p=prompt('Enter the filter PIN to open settings');if(p!==S.edu.pin)return}
   $('#s_theme').value=S.theme;const e=S.edu;
   $('#e_on').checked=e.on;$('#e_shorts').checked=e.shorts;$('#e_only').checked=e.only;
   $('#e_block').value=e.block;$('#e_allow').value=e.allow;$('#e_max').value=e.max;$('#e_pin').value=e.pin;
-  $('#s_piped').value=S.piped.join('\n');$('#s_inv').value=S.inv.join('\n');$('#s_custom').value=S.custom;$('#s_server').value=S.server;$('#s_token').value=S.token;$('#s_fb').checked=S.fallback;$('#s_pot').checked=S.pot!==false;$('#s_builtin').checked=S.builtin!==false;$('#s_blankmsg').textContent='';
+  $('#s_piped').value=S.piped.join('\n');$('#s_inv').value=S.inv.join('\n');$('#s_custom').value=S.custom;$('#s_server').value=S.server;$('#s_token').value=S.token;$('#s_fb').checked=S.fallback;$('#s_pot').checked=S.pot!==false;$('#s_builtin').checked=S.builtin!==false;$('#s_compat').checked=!!S.compat;lockCompat();$('#s_blankmsg').textContent='';
   $('#dlg').showModal();
 }
-$('#bset').onclick=openSet;$('#s_close').onclick=()=>$('#dlg').close();
+$('#s_compat').onchange=lockCompat;$('#bset').onclick=openSet;$('#compatx').onclick=()=>{compatHidden=true;applyCompat()};$('#s_close').onclick=()=>$('#dlg').close();
 $('#s_theme').onchange=e=>{document.documentElement.dataset.theme=e.target.value};
 $('#s_save').onclick=()=>{
+  const before0={builtin:S.builtin,fallback:S.fallback,pot:S.pot};
   S.theme=$('#s_theme').value;
   S.edu={on:$('#e_on').checked,shorts:$('#e_shorts').checked,only:$('#e_only').checked,block:$('#e_block').value,allow:$('#e_allow').value,max:+$('#e_max').value||0,pin:$('#e_pin').value};
   const L=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
   S.piped=L('#s_piped');S.inv=L('#s_inv');S.custom=$('#s_custom').value.trim();S.server=$('#s_server').value.trim();S.token=$('#s_token').value;S.fallback=$('#s_fb').checked;S.pot=$('#s_pot').checked;S.builtin=$('#s_builtin').checked;
   if(!S.builtin&&!S.fallback)S.fallback=true;
+  const wantC=$('#s_compat').checked;
+  if(wantC&&!S.compat){S.compatPrev=before0}
+  if(!wantC&&S.compat){const p=S.compatPrev||{};S.builtin=p.builtin!==false;S.fallback=p.fallback!==false;S.pot=p.pot!==false;S.compatPrev=null}
+  if(wantC){S.builtin=false;S.fallback=true;S.pot=false}
+  S.compat=wantC;compatHidden=false;
   saveS();applyTheme();$('#dlg').close();if(results.length)renderGrid(results,$('#gt').textContent);
 };
 $('#dlg').addEventListener('close',applyTheme);
