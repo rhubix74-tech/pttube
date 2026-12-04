@@ -339,6 +339,11 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
 .abt{display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:min(62vh,520px);text-align:center;gap:22px;padding:14px 4px}
 .abtop{width:100%;display:flex;justify-content:center}.abmark{width:100%;max-width:300px;height:auto}
 .abmid{margin:0;font-size:14px;line-height:1.7}.abbot{color:var(--mu);font-size:13px;letter-spacing:.05em}
+.srvdot{width:10px;height:10px;border-radius:50%;background:#8a8f99;display:inline-block;align-self:center;cursor:pointer;box-shadow:0 0 0 2px #0003;flex:none}
+.srvdot.ok{background:#34c759}.srvdot.slow{background:#ffb300}.srvdot.down{background:#ff453a}
+#netbar{display:flex;gap:10px;align-items:center;padding:6px 20px;font-size:13px;color:var(--tx);background:var(--sf2);border-bottom:1px solid var(--bd)}#netbar[hidden]{display:none}#netbar button{padding:1px 9px;font-size:12px}#netbar span{margin-right:auto}
+#pttoast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);max-width:min(92vw,520px);background:var(--sf2);color:var(--tx);border:1px solid var(--bd);border-radius:var(--r);padding:9px 14px;font-size:13px;box-shadow:0 6px 20px #0007;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:50}#pttoast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){#pttoast{transition:none}}
 </style>
 </head>
 <body>
@@ -405,6 +410,13 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <label>Theme</label>
   <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option></select>
   <div class="row" style="margin-top:8px"><button type="button" id="s_fs">Fullscreen</button></div><small id="s_fsmsg"></small>
+  <label>Reliability</label>
+  <small id="r_status">Checking the built-in server…</small>
+  <label class="chk"><input type="checkbox" id="r_cache"> Keep recent results, and show them if the servers are down</label>
+  <label class="chk"><input type="checkbox" id="r_rec"> Reconnect automatically if playback drops</label>
+  <label class="chk"><input type="checkbox" id="r_pre"> Get the next queued video ready in the background</label>
+  <div class="row"><button type="button" id="r_test">Test connection now</button><button type="button" id="r_clear">Clear saved results</button><button type="button" id="r_reset">Reset server memory</button></div>
+  <small id="r_msg">Saved results stay in this browser only. Offline video copies are separate and always play.</small>
   <label>Library backup</label>
   <div class="row"><button type="button" id="s_exp">Export library</button><button type="button" id="s_imp">Import library</button><input type="file" id="s_impf" accept="application/json,.json" hidden></div>
   <small id="s_bkmsg">Saves your subscriptions, saved videos, queue and history to a file. Access tokens and settings are not included. Offline video copies stay in this browser and are not part of the file.</small>
@@ -504,7 +516,7 @@ const plog=(kind,target,ok,ms,detail)=>{try{const L=JSON.parse(localStorage.getI
   localStorage.setItem('pt_log',JSON.stringify(L.slice(-400)))}catch(e){}};
 async function jget(url,ms=9000){
   const c=new AbortController(), t=setTimeout(()=>c.abort(),ms), t0=performance.now();
-  try{const r=await fetch(url,{signal:c.signal,referrerPolicy:'no-referrer',credentials:'omit'});
+  try{const r=await fetch(url,{signal:c.signal,referrerPolicy:'no-referrer',credentials:'omit'});if(r.headers.get('x-pt-stale'))window.ptStaleHit=url;
     if(!r.ok){let m=r.status;try{m=r.status+' '+((await r.json()).error||'')}catch(e){}throw new Error(m)}
     const j=await r.json();plog('http',tgt(url),true,performance.now()-t0,r.status);return j}
   catch(e){plog('http',tgt(url),false,performance.now()-t0,e&&e.name==='AbortError'?'timeout after '+ms+'ms':(e&&e.message)||e);throw e}
@@ -526,7 +538,7 @@ async function firstOk(list,fn){
 const idFrom=s=>{s=s.trim();let m=s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);if(m)return m[1];return /^[\w-]{11}$/.test(s)?s:null};
 const DEFAULT_SERVER=window.PT_SERVER||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin:'https://pttube.rhubix74.workers.dev');
 const base=()=>(S.server||DEFAULT_SERVER).replace(/\/+$/,'');
-const api=(p,o={})=>{if(S.builtin===false)throw new Error('The built-in server is turned off in Settings');const q=new URLSearchParams(o);if(S.token)q.set('k',S.token);return base()+'/api/'+p+'?'+q};
+const api=(p,o={})=>{if(S.builtin===false)throw new Error('The built-in server is turned off in Settings');const q=new URLSearchParams(o);if(p==='streams'&&window.ptFresh){q.set('fresh','1');window.ptFresh=false}if(S.token)q.set('k',S.token);return base()+'/api/'+p+'?'+q};
 const pub=l=>S.fallback?l:[];
 async function refreshPublicInstances(force=false){
   if(S.builtin===false)return {skipped:true,piped:S.piped.length,inv:S.inv.length,addedPiped:0,addedInv:0,sourceErrors:['Built-in Worker is disabled; enable it to discover instances.']};
@@ -706,16 +718,16 @@ const STREAM_METHODS=[
    return fixUrls(d)}},
 ];
 async function streams(id){
-  { const off=await offlineStream(id); if(off) return off; }
+  { const off=await offlineStream(id); if(off) return off; const pre=!window.ptFresh&&ptTakePre(id); if(pre) return pre; }
   const fails=[];tokenRejected=false;
   for(const m of STREAM_METHODS){
     if(!m.on())continue;
     const t0=performance.now();
     try{
-      msg('Trying: '+m.name+'…'+(S.compat?' (compatibility mode can take a while)':''));
+      if(!window.ptQuiet)msg('Trying: '+m.name+'…'+(S.compat?' (compatibility mode can take a while)':''));
       const d=await m.run(id);
       if(!d||(!(d.video&&d.video.length)&&!d.audio))throw new Error('no playable streams');
-      plog('src',m.name,true,performance.now()-t0,'');msg('');
+      plog('src',m.name,true,performance.now()-t0,'');if(!window.ptQuiet)msg('');
       return{...d,extractionClient:d.extractionClient||m.name,method:m.name};
     }catch(e){
       const c=conciseError(e);fails.push(m.name+': '+c);
@@ -1665,7 +1677,7 @@ function openSet(){
   $('#s_theme').value=S.theme;const e=S.edu;
   $('#e_on').checked=e.on;$('#e_shorts').checked=e.shorts;$('#e_only').checked=e.only;
   $('#e_block').value=e.block;$('#e_allow').value=e.allow;$('#e_max').value=e.max;$('#e_pin').value=e.pin;
-  $('#s_piped').value=S.piped.join('\n');$('#s_inv').value=S.inv.join('\n');$('#s_custom').value=S.custom;$('#s_server').value=S.server;$('#s_token').value=S.token;$('#s_fb').checked=S.fallback;$('#s_pot').checked=S.pot!==false;$('#s_shview').checked=S.shortsView!==false;$('#s_builtin').checked=S.builtin!==false;$('#s_compat').checked=!!S.compat;lockCompat();$('#s_blankmsg').textContent='';
+  $('#s_piped').value=S.piped.join('\n');$('#s_inv').value=S.inv.join('\n');$('#s_custom').value=S.custom;$('#s_server').value=S.server;$('#s_token').value=S.token;$('#s_fb').checked=S.fallback;$('#s_pot').checked=S.pot!==false;$('#s_shview').checked=S.shortsView!==false;$('#s_builtin').checked=S.builtin!==false;$('#s_compat').checked=!!S.compat;lockCompat();ptRelUI();$('#s_blankmsg').textContent='';
   $('#dlg').showModal();
 }
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -2223,8 +2235,8 @@ function renderSubsList(){
 let ptDb=null;
 function ptIdb(){return ptDb||(ptDb=new Promise((res,rej)=>{
   if(!window.indexedDB){rej(new Error('This browser blocks offline storage here.'));return}
-  const r=indexedDB.open('pttube',1);
-  r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('media'))d.createObjectStore('media',{keyPath:'id'});if(!d.objectStoreNames.contains('thumbs'))d.createObjectStore('thumbs',{keyPath:'id'})};
+  const r=indexedDB.open('pttube',2);
+  r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('media'))d.createObjectStore('media',{keyPath:'id'});if(!d.objectStoreNames.contains('thumbs'))d.createObjectStore('thumbs',{keyPath:'id'});if(!d.objectStoreNames.contains('cache'))d.createObjectStore('cache',{keyPath:'k'}).createIndex('t','t')};
   r.onsuccess=()=>res(r.result);r.onerror=()=>{ptDb=null;rej(r.error||new Error('offline storage failed'))};
 }))}
 async function ptTx(store,mode,fn){const db=await ptIdb();return new Promise((res,rej)=>{const t=db.transaction(store,mode),s=t.objectStore(store);let out;const q=fn(s);if(q)q.onsuccess=()=>{out=q.result};t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error||new Error('offline storage failed'))})}
@@ -2366,6 +2378,164 @@ function renderAbout(){
   $('#list').innerHTML='<div class="abt"><div class="abtop">'+svg+'</div><p class="abmid">A privacy oriented, ad free, enhanced YouTube client.<br>Cruising Videos up to you since 2026.</p><div class="abbot">By Rhubix</div></div>';
 }
 syncSub();syncDl();
+</script>
+
+<script>
+/* ===== Reliability: server health memory, saved results, auto-reconnect, status ===== */
+const PT_HKEY='pt_health';
+const ptHealth=()=>{try{return JSON.parse(localStorage.getItem(PT_HKEY)||'{}')}catch(e){return{}}};
+const ptHealthSave=h=>{try{localStorage.setItem(PT_HKEY,JSON.stringify(h))}catch(e){}};
+function ptNote(url,ok,ms){
+  const h=ptHealth(),e=h[url]||{ok:0,fail:0,streak:0,ms:0,t:0,lf:0};
+  if(ok){e.ok++;e.streak=0;e.ms=e.ms?Math.round(e.ms*.7+ms*.3):Math.round(ms)}else{e.fail++;e.streak++;e.lf=Date.now()}
+  e.t=Date.now();h[url]=e;
+  const ks=Object.keys(h);if(ks.length>60)ks.sort((a,b)=>h[a].t-h[b].t).slice(0,ks.length-60).forEach(k=>delete h[k]);
+  ptHealthSave(h);
+}
+const ptCooling=e=>!!e&&e.streak>=2&&Date.now()-e.lf<10*60e3;
+
+// Servers that answered quickly come first; ones that keep failing rest for 10 minutes; total time is capped.
+firstOk=async function(list,fn){
+  const key='pt_good_'+(list===S.piped?'piped':list===S.inv?'inv':'x');
+  const urls=list.map(b=>b.replace(/\/+$/,''));
+  const H=ptHealth();let good='';try{good=localStorage.getItem(key)||''}catch(e){}
+  const score=u=>{const e=H[u];if(!e)return 1000+Math.random()*500;return(e.ms||800)+e.streak*1500+(e.fail/(e.ok+e.fail+1))*3000};
+  const awake=urls.filter(u=>!ptCooling(H[u])).sort((a,b)=>score(a)-score(b));
+  const resting=urls.filter(u=>ptCooling(H[u])).sort((a,b)=>score(a)-score(b));
+  if(good&&awake.includes(good)){awake.splice(awake.indexOf(good),1);awake.unshift(good)}
+  const order=awake.slice(0,6).concat(resting.slice(0,2));
+  const t0=Date.now();let err;
+  for(const b of order){
+    if(err&&Date.now()-t0>35000)break;
+    const s=performance.now();
+    try{const r=await fn(b);ptNote(b,true,performance.now()-s);try{localStorage.setItem(key,b)}catch(e){}return r}
+    catch(e){err=e;ptNote(b,false,0);if(b===good){try{localStorage.removeItem(key)}catch(x){}}}
+  }
+  throw err||new Error('No servers configured');
+};
+
+/* ---- toast ---- */
+let ptToastT=0;
+function ptToast(t){let e=$('#pttoast');if(!e){e=document.createElement('div');e.id='pttoast';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(ptToastT);ptToastT=setTimeout(()=>e.classList.remove('on'),6500)}
+const ptAgo=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'a minute ago':m<60?m+' minutes ago':m<120?'an hour ago':Math.round(m/60)+' hours ago'};
+
+/* ---- saved results: keep recent answers and show them when the servers are down ---- */
+const PT_NOCACHE=/\/streams\/|\/api\/streams|\/api\/v1\/videos\/|\/api\/proxy|\/api\/download|\/api\/diag|\/api\/ping|\/api\/instances|\/api\/bg-proxy|\/youtubei\//;
+const ptCkey=u=>{try{const x=new URL(u,location.href);x.searchParams.delete('k');return x.origin+x.pathname+x.search}catch(e){return u}};
+async function ptCachePut(url,j){try{const s=JSON.stringify(j);if(s.length>800000)return;await ptPut('cache',{k:ptCkey(url),t:Date.now(),v:j});if(Math.random()<.06)ptPrune()}catch(e){}}
+async function ptCacheGet(url){try{const r=await ptGet('cache',ptCkey(url));return r&&Date.now()-r.t<24*3600e3?r:null}catch(e){return null}}
+async function ptPrune(){try{const n=await ptTx('cache','readonly',s=>s.count());if(n<=120)return;const db=await ptIdb();await new Promise(res=>{const t=db.transaction('cache','readwrite');let left=n-100;t.objectStore('cache').index('t').openCursor().onsuccess=e=>{const c=e.target.result;if(c&&left-->0){c.delete();c.continue()}};t.oncomplete=res;t.onerror=res})}catch(e){}}
+const ptRawGet=jget;
+jget=async function(url,ms=9000){
+  const cacheable=S.cacheRes!==false&&!PT_NOCACHE.test(url),mine=url.startsWith(base());let lastErr,transient=true;
+  for(let a=0;a<(mine?2:1);a++){
+    try{
+      window.ptStaleHit='';
+      const j=await ptRawGet(url,ms);
+      if(cacheable)ptCachePut(url,j);
+      if(window.ptStaleHit===url){window.ptStaleHit='';ptToast('The server could not reach YouTube, so these are saved results from a few minutes ago.')}
+      return j;
+    }catch(e){
+      lastErr=e;const st=+((String(e&&e.message).match(/^(\d{3})/)||[])[1]||0);transient=!st||st>=500||st===429;
+      if(a===0&&mine&&transient&&navigator.onLine!==false){await ptSleep(500+Math.random()*700);continue}
+      break;
+    }
+  }
+  if(cacheable&&transient){const c=await ptCacheGet(url);if(c){ptToast('Cannot reach the server, so these are saved results from '+ptAgo(c.t)+'.');return c.v}}
+  throw lastErr;
+};
+
+/* ---- built-in server status ---- */
+const PT_PINGS=[];let ptDown=0,ptNetHide=false;
+function ptSetDot(state,title){const d=$('#srvdot');if(d){d.className='srvdot '+state;d.title=title;d.setAttribute('aria-label',title)}}
+function ptNetBar(){
+  const b=$('#netbar');if(!b)return;let t='';
+  if(navigator.onLine===false)t='You are offline. Saved videos still play, and PTTube reconnects on its own when the network returns.';
+  else if(ptDown>=2&&S.builtin!==false)t='The built-in server is not answering. PTTube is using the public servers instead, and saved videos always play.'+(S.fallback?'':' Public servers are turned off in Settings, so searching may fail.');
+  if(!t){ptNetHide=false;b.hidden=true;return}
+  b.querySelector('span').textContent=t;b.hidden=ptNetHide&&navigator.onLine!==false;
+}
+async function ptPing(){
+  if(S.builtin===false){ptSetDot('off','Built-in server is off (compatibility mode or Settings)');ptDown=0;ptNetBar();return null}
+  const t0=performance.now();let ok=false,ms=0,why='';
+  try{const c=new AbortController(),to=setTimeout(()=>c.abort(),6000);
+    const r=await fetch(api('ping'),{signal:c.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});clearTimeout(to);
+    ms=Math.round(performance.now()-t0);ok=r.ok;if(!ok)why='HTTP '+r.status+(r.status===401?' (check the access token in Settings)':'')}
+  catch(e){why=e&&e.name==='AbortError'?'timed out':'unreachable'}
+  PT_PINGS.push({ok,ms,t:Date.now()});if(PT_PINGS.length>30)PT_PINGS.shift();
+  ptDown=ok?0:ptDown+1;
+  ptSetDot(ok?(ms>2500?'slow':'ok'):'down',ok?'Built-in server: '+(ms>2500?'slow, ':'answering, ')+ms+' ms':'Built-in server: '+why);
+  ptNetBar();return{ok,ms,why};
+}
+
+/* ---- reconnect automatically when playback drops ---- */
+const ptRec={n:0,t:0,busy:false,pos:0,okT:0};
+v.addEventListener('timeupdate',()=>{if(v.currentTime>0)ptRec.pos=v.currentTime});
+async function ptRecover(){
+  if(S.recover===false||!cur||!cur._s||cur._s.offline||!v.src||v.ended||ptRec.busy)return;
+  if(navigator.onLine===false){msg('You are offline. Playback will carry on when the connection returns.');return}
+  if(Date.now()-ptRec.t>90e3)ptRec.n=0;
+  if(ptRec.n>=3){msg('Playback keeps dropping. Try again in a moment, or use Save offline once it plays.');return}
+  ptRec.n++;ptRec.t=Date.now();ptRec.busy=true;const id=cur.id,pos=ptRec.pos;
+  const resume=()=>v.addEventListener('loadedmetadata',()=>{if(pos>1)v.currentTime=pos;v.play().catch(()=>{})},{once:true});
+  try{
+    msg('Connection dropped. Reconnecting… ('+ptRec.n+' of 3)');
+    if(ptRec.n===1){const src=v.currentSrc||v.src;resume();v.src=src}
+    else{
+      window.ptFresh=true;const s=await streams(id);
+      if(!cur||cur.id!==id)return;
+      cur._s=s;cur._new=false;load();resume();
+    }
+  }catch(e){msg('Could not reconnect: '+conciseError(e))}
+  finally{window.ptFresh=false;ptRec.busy=false}
+}
+v.addEventListener('error',()=>setTimeout(()=>{const c=v.error&&v.error.code;if(c===2||c===4)ptRecover()},80));
+let ptStall=null;const ptClearStall=()=>{clearTimeout(ptStall);ptStall=null};
+v.addEventListener('waiting',()=>{ptClearStall();ptStall=setTimeout(()=>{if(!v.paused&&v.readyState<3)ptRecover()},12000)});
+['playing','canplay','pause','ended','emptied'].forEach(e=>v.addEventListener(e,ptClearStall));
+v.addEventListener('playing',()=>{clearTimeout(ptRec.okT);ptRec.okT=setTimeout(()=>{ptRec.n=0},20000);setTimeout(ptPrefetch,8000)});
+
+/* ---- get the next queued video ready ---- */
+const ptPre=new Map();let ptPreFor='';
+function ptTakePre(id){const e=ptPre.get(id);ptPre.delete(id);return e&&Date.now()-e.t<4*60e3?e.s:null}
+async function ptPrefetch(){
+  if(S.prefetch===false||S.pot||!cur||navigator.onLine===false)return;
+  const i=D.queue.findIndex(q=>q.id===cur.id),n=i>=0?D.queue[i+1]:D.queue[0];
+  if(!n||n.id===cur.id||ptPreFor===n.id||ptPre.has(n.id)||D.dl.some(x=>x.id===n.id))return;
+  ptPreFor=n.id;window.ptQuiet=true;
+  try{const s=await streams(n.id);if(s&&!s.offline)ptPre.set(n.id,{s,t:Date.now()})}catch(e){}
+  finally{window.ptQuiet=false}
+}
+
+/* ---- settings panel ---- */
+function ptRelUI(){
+  $('#r_cache').checked=S.cacheRes!==false;$('#r_rec').checked=S.recover!==false;$('#r_pre').checked=S.prefetch!==false;
+  const H=ptHealth(),all=[...(S.piped||[]),...(S.inv||[])].map(u=>u.replace(/\/+$/,'')),cool=all.filter(u=>ptCooling(H[u])).length,good=all.filter(u=>H[u]&&H[u].ok&&!ptCooling(H[u])).length;
+  const last=PT_PINGS[PT_PINGS.length-1],okn=PT_PINGS.filter(p=>p.ok).length;
+  $('#r_status').textContent=(S.builtin===false?'Built-in server: off. ':last?'Built-in server: '+(last.ok?'answering ('+last.ms+' ms)':'not answering')+'; '+okn+' of the last '+PT_PINGS.length+' checks worked. ':'Built-in server: not checked yet. ')+'Public servers: '+good+' working recently, '+cool+' resting after failures, '+(all.length-good-cool)+' untested.';
+}
+$('#r_cache').onchange=e=>{S.cacheRes=e.target.checked;saveS()};
+$('#r_rec').onchange=e=>{S.recover=e.target.checked;saveS()};
+$('#r_pre').onchange=e=>{S.prefetch=e.target.checked;saveS()};
+$('#r_test').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Testing…';await ptPing();ptRelUI();b.disabled=false;b.textContent='Test connection now'};
+$('#r_clear').onclick=async()=>{try{const db=await ptIdb();await new Promise(r=>{const t=db.transaction('cache','readwrite');t.objectStore('cache').clear();t.oncomplete=r;t.onerror=r})}catch(e){}$('#r_msg').textContent='Saved results cleared.'};
+$('#r_reset').onclick=()=>{try{localStorage.removeItem(PT_HKEY);localStorage.removeItem('pt_good_piped');localStorage.removeItem('pt_good_inv')}catch(e){}ptRelUI();$('#r_msg').textContent='Server memory reset. PTTube will re-test the servers as it uses them.'};
+
+/* ---- start-up ---- */
+(()=>{
+  const dot=document.createElement('span');dot.id='srvdot';dot.className='srvdot';dot.title='Built-in server status';$('#bset').before(dot);
+  dot.onclick=async()=>{const r=await ptPing();ptToast(r?(r.ok?'Built-in server is answering ('+r.ms+' ms).':'Built-in server: '+r.why+'.'):'The built-in server is turned off.')};
+  const bar=document.createElement('div');bar.id='netbar';bar.hidden=true;
+  bar.innerHTML='<span></span><button type="button" id="netoff">Saved videos</button><button type="button" id="netx">Hide</button>';
+  $('#compatbar').after(bar);
+  $('#netoff').onclick=()=>{tab='offline';renderList();$('#list').scrollIntoView({behavior:'smooth',block:'start'})};
+  $('#netx').onclick=()=>{ptNetHide=true;ptNetBar()};
+  window.addEventListener('offline',ptNetBar);
+  window.addEventListener('online',()=>{ptNetBar();ptToast('Back online.');ptPing();if(cur&&!v.paused&&v.readyState<3)ptRecover()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ptPing()});
+  setInterval(()=>{if(document.visibilityState==='visible')ptPing()},90000);
+  setTimeout(ptPing,1500);ptNetBar();
+})();
 </script>
 
 </body>
