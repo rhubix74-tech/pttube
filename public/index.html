@@ -127,6 +127,8 @@ textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
 #trend small.note{display:block;color:var(--mu);margin:2px 0 8px}
 #diagreport{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .spin{text-align:center;padding:30px;color:var(--mu)}
+#desc{margin:0 0 22px}#desc.hide{display:none}#desctx{white-space:pre-wrap;overflow-wrap:anywhere;max-height:42vh;overflow:auto;padding:10px 12px;border:1px solid var(--bd);border-radius:var(--r);background:var(--sf)}
+a.ts{color:var(--ac);font-weight:600;cursor:pointer;text-decoration:none}a.ts:hover,#desctx a:hover,.cmt a:hover{text-decoration:underline}#desctx a,.cmt a{color:var(--ac)}
 #cmt{margin:0 0 22px}#cmt.hide{display:none}#cmt h3 small{font-weight:400;color:var(--mu)}#cmts{color:var(--mu);font-size:13px;padding:4px 0}
 .cm{padding:10px 12px;border:1px solid var(--bd);border-radius:var(--r);background:var(--sf);margin-bottom:8px}
 .cmh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.cmh b{font-size:13px}.cmh span{color:var(--mu);font-size:12px}
@@ -354,7 +356,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
           <button id="bmode">Switch to music</button>
           <select id="spd" title="Speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select>
           <select id="qual" title="Quality"><option value="1080">1080p</option><option value="720" selected>720p</option><option value="480">480p</option><option value="360">360p</option></select>
-          <button id="bloop">Loop</button><button id="bauto" title="When the queue ends, play the first suggestion">Autoplay</button><button id="bpip" title="Picture-in-picture (I)">PiP</button><button id="btheater" title="Theater mode (W)">Theater</button><button id="bcopy" title="Copy video link">Copy link</button><button id="bcmt" title="Show comments (view only)">Comments</button><button id="bmp3" title="Download audio">Get MP3</button><button id="bmp4" title="Download video">Get MP4</button>
+          <button id="bloop">Loop</button><button id="bauto" title="When the queue ends, play the first suggestion">Autoplay</button><button id="bpip" title="Picture-in-picture (I)">PiP</button><button id="btheater" title="Theater mode (W)">Theater</button><button id="bcopy" title="Copy video link">Copy link</button><button id="bdesc" title="Show the video description">Description</button><button id="bcmt" title="Show comments (view only)">Comments</button><button id="bmp3" title="Download audio">Get MP3</button><button id="bmp4" title="Download video">Get MP4</button>
           <button id="bfav">Save</button>
           <button id="bprev">Prev</button><button id="bnext">Next</button>
           <select id="sleep" title="Sleep timer"><option value="0">No sleep timer</option><option value="15">Stop in 15 min</option><option value="30">Stop in 30 min</option><option value="60">Stop in 60 min</option></select>
@@ -362,6 +364,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
       </div>
       <div id="msg"></div>
     </div>
+    <div id="desc" class="hide"><h3>Description</h3><div id="desctx"></div></div>
     <div id="cmt" class="hide"><h3>Comments <small id="cmtn"></small></h3><div id="cmts"></div><div id="cmtl"></div><button id="cmtm" type="button" style="display:none">Load more</button><small class="cmro">View only</small></div>
     <div id="htabs" class="htabs hide"><button type="button" data-h="foryou">For you</button><button type="button" data-h="saved">Saved</button><button type="button" data-h="trending">Trending</button></div>
     <div id="trend" class="hide"><div id="trchips" class="tchips"></div><small class="note" id="trnote"></small></div>
@@ -668,13 +671,13 @@ const STREAM_METHODS=[
    const a=(d.audioStreams||[]).filter(s=>s.url).sort((x,y)=>y.bitrate-x.bitrate);
    const am=a.find(s=>/mp4|m4a/.test(s.mimeType||''))||a[0];
    if(!v.length&&!am)throw new Error('empty');
-   return{title:d.title,author:d.uploader,cid:((String(d.uploaderUrl||'').match(/UC[\w-]{22}/)||[])[0])||'',dur:d.duration,video:v,audio:am&&am.url,hls:d.hls,rel:pipedRel(d)}})},
+   return{desc:String(d.description||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").slice(0,8000),title:d.title,author:d.uploader,cid:((String(d.uploaderUrl||'').match(/UC[\w-]{22}/)||[])[0])||'',dur:d.duration,video:v,audio:am&&am.url,hls:d.hls,rel:pipedRel(d)}})},
  {id:'inv',name:'Public Invidious servers',on:()=>S.fallback&&S.inv.length>0,run:id=>raceOk(S.inv,async b=>{
    const d=await jget(`${b}/api/v1/videos/${id}?local=true`,10000);
    const v=(d.formatStreams||[]).map(s=>({url:s.url,h:parseInt(s.qualityLabel)||0}));
    const a=(d.adaptiveFormats||[]).filter(s=>(s.type||'').startsWith('audio')).sort((x,y)=>y.bitrate-x.bitrate);
    if(!v.length&&!a.length)throw new Error('empty');
-   return{title:d.title,author:d.author,cid:d.authorId||'',dur:d.lengthSeconds,video:v,audio:a[0]&&a[0].url,rel:invRel(d)}})},
+   return{desc:String(d.description||'').slice(0,8000),title:d.title,author:d.author,cid:d.authorId||'',dur:d.lengthSeconds,video:v,audio:a[0]&&a[0].url,rel:invRel(d)}})},
  {id:'pub',name:'Public servers via Worker',on:()=>S.builtin!==false&&S.fallback&&!tokenRejected,run:async id=>fixUrls(await jget(api('pub',{id}),25000))},
  {id:'custom',name:'Custom converter',on:()=>S.fallback&&!!S.custom,run:async id=>{
    const d=await jget(S.custom.replace('{url}',encodeURIComponent('https://www.youtube.com/watch?v='+id)).replace('{id}',id),20000);
@@ -1182,7 +1185,7 @@ async function play(item,fromList,isDefault){
   item={...item,title:s.title||item.title,author:s.author||item.author,cid:s.cid||item.cid||'',dur:s.dur||item.dur,thumb:thumb(item.id)};cur=item;
   const why=blocked(item);if(why){msg('Blocked by classroom filter: '+why);$('#v').removeAttribute('src');$('#t').textContent=item.title;return}
   $('#t').textContent=item.title;setBy(item);document.title=item.title+' · PTTube';
-  cur._s=s;cur._new=true;load();loadFeed(item,s.rel);cmtReset();if(!isDefault)watchStart(item);
+  cur._s=s;cur._new=true;load();loadFeed(item,s.rel);cmtReset();descRender();if(!isDefault)watchStart(item);
   if(!isDefault){D.history=[item,...D.history.filter(h=>h.id!==item.id)].slice(0,60);saveD()}renderList();
   if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:item.title,artist:item.author,artwork:[{src:thumb(item.id)}]});
     navigator.mediaSession.setActionHandler('nexttrack',next);navigator.mediaSession.setActionHandler('previoustrack',prev)}
@@ -1310,7 +1313,7 @@ const compact=n=>{try{return new Intl.NumberFormat('en',{notation:'compact'}).fo
 const absUrl=(u,b)=>!u?'':u.startsWith('//')?'https:'+u:u.startsWith('/')?b+u:u;
 const noBuiltin=()=>new Error('The built-in server is off and the public servers are disabled');
 let CH=null;
-function hideStage(){try{$('#v').pause()}catch(e){}$('#stage').classList.add('hide');$('#feedwrap').classList.add('hide');$('#cmt').classList.add('hide')}
+function hideStage(){try{$('#v').pause()}catch(e){}$('#stage').classList.add('hide');$('#feedwrap').classList.add('hide');$('#cmt').classList.add('hide');$('#desc').classList.add('hide')}
 function setBy(i){const b=$('#by');b.textContent=i.author||'';b.dataset.cid=i.cid||'';b.dataset.cn=i.author||'';b.classList.toggle('ch',!!i.author)}
 function closeChan(restore){
   const c=CH;CH=null;$('#chan').classList.add('hide');$('#chan').innerHTML='';
@@ -1608,6 +1611,39 @@ function trendOpenTab(){
 document.querySelectorAll('#htabs button').forEach(b=>b.onclick=()=>homeTab(b.dataset.h));
 $('#trchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.refresh){trendLoad(true).then(()=>{drawTrendChips()});return}if(b.dataset.t)trendSelect(b.dataset.t)});
 
+/* ---------- description + clickable timestamps ---------- */
+function linkify(t){
+  const tsRe=/(^|[^\w:.\/])(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?![\w:])/g;
+  const plain=x=>esc(x).replace(tsRe,(a,pre,h,mi,se)=>{if(+se>59||(h&&+mi>59))return a;const sec=(+h||0)*3600+(+mi)*60+(+se);return pre+`<a href="#" class="ts" data-t="${sec}" title="Jump to ${a.slice(pre.length)}">${a.slice(pre.length)}</a>`});
+  let out='',last=0,m;const re=/https?:\/\/[^\s<>"]+/g;const str=String(t||'');
+  while((m=re.exec(str))){
+    let url=m[0],tail='';const mm=url.match(/[).,;:!?'"\]]+$/);if(mm){tail=mm[0];url=url.slice(0,-tail.length)}
+    out+=plain(str.slice(last,m.index))+`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow">${esc(url)}</a>`+esc(tail);last=m.index+m[0].length;
+  }
+  return out+plain(str.slice(last));
+}
+let descOpen=false;
+async function descRender(){
+  const box=$('#desc');box.classList.toggle('hide',!descOpen);$('#bdesc').classList.toggle('on',descOpen);
+  if(!cur)return;const id=cur.id;
+  let d=(cur._s&&cur._s.desc)||cur._desc||'';
+  if(!d&&descOpen){
+    $('#desctx').textContent='Loading description…';
+    if(S.builtin!==false){try{const r=await jget(api('desc',{id}),15000);d=(r&&r.desc)||'';if(cur&&cur.id===id)cur._desc=d}catch(e){plog('description','load failed',false,0,conciseError(e))}}
+    if(!cur||cur.id!==id)return;
+  }
+  $('#desctx').innerHTML=d?linkify(d):'<small>No description came back from this source.</small>';
+}
+$('#bdesc').onclick=()=>{descOpen=!descOpen;descRender()};
+// timestamps in the description and in comments seek the player
+document.addEventListener('click',e=>{
+  const a=e.target.closest&&e.target.closest('a.ts');if(!a)return;
+  e.preventDefault();e.stopPropagation();
+  const v=$('#v');if(!cur||!v.getAttribute('src'))return;
+  let t=+a.dataset.t;if(v.duration&&t>v.duration)t=Math.max(0,v.duration-1);
+  v.currentTime=t;v.play().catch(()=>{});scrollTo({top:0,behavior:'smooth'});
+},true);
+
 /* ---------- settings ---------- */
 function lockCompat(){const c=$('#s_compat').checked;['#s_builtin','#s_fb','#s_pot'].forEach(i=>$(i).disabled=c);if(c){$('#s_builtin').checked=false;$('#s_fb').checked=true;$('#s_pot').checked=false}}
 function openSet(){
@@ -1733,7 +1769,7 @@ async function cmtInv(id,b,tok){
     total:d.commentCount>0?d.commentCount.toLocaleString()+' comments':'',next:d.continuation?{src:'inv',b,tok:d.continuation}:null};
 }
 function cmtRender(){
-  $('#cmtl').innerHTML=cmt.list.map(c=>`<div class="cm"><div class="cmh"><b>${esc(c.author)}</b><span>${esc(c.when)}${c.pinned?' · pinned':''}</span></div><div class="cmt">${esc(c.text)}</div><div class="cmf">${c.likes?'👍 '+esc(c.likes):''}${c.replies?`${c.likes?' · ':''}${c.replies} repl${c.replies>1?'ies':'y'}`:''}</div></div>`).join('');
+  $('#cmtl').innerHTML=cmt.list.map(c=>`<div class="cm"><div class="cmh"><b>${esc(c.author)}</b><span>${esc(c.when)}${c.pinned?' · pinned':''}</span></div><div class="cmt">${linkify(c.text)}</div><div class="cmf">${c.likes?'👍 '+esc(c.likes):''}${c.replies?`${c.likes?' · ':''}${c.replies} repl${c.replies>1?'ies':'y'}`:''}</div></div>`).join('');
   $('#cmtn').textContent=cmt.total?'· '+cmt.total:'';
   $('#cmtm').style.display=cmt.next?'':'none';
 }
