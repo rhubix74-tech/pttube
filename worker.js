@@ -8,6 +8,7 @@
 //   /api/playlist?id=PL..[&c=]        -> {id,title,items,next}
 //   /api/search?q=...&type=trend      -> most-viewed videos from the past week for q (long form only)
 //   /api/trending?geo=US              -> {topics:[{t,traffic}],geo}  (Google Trends trending searches; YouTube retired its own Trending page)
+//   /api/desc?id=...                  -> {id,desc}  (video description, plain text)
 //   /api/related?id=...               -> [{id,title,author,dur,thumb}]  (feed: videos related to id)
 //   /api/pub?id=...                   -> same shape, via public Piped/Invidious servers queried from the Worker
 //   /api/comments?id=...[&c=token]    -> {comments:[{author,text,likes,when,replies,pinned}],total,next}  (view only)
@@ -171,6 +172,27 @@ async function comments(id, cont) {
   const r = parseComments(await innertube('next', { continuation: cont }, WEB));
   if (!r.comments.length && !r.next) throw new Error('no comments returned');
   return r;
+}
+
+const htmlToText = (h) => String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '')
+  .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").slice(0, 8000);
+
+// Video description from the watch page (`next`). Used when the stream source did not include one.
+async function describe(id) {
+  if (!/^[\w-]{11}$/.test(id || '')) throw new Error('bad id');
+  const d = await innertube('next', { videoId: id }, WEB);
+  let out = '';
+  const walk = (n) => {
+    if (out || !n || typeof n !== 'object') return;
+    const s = n.videoSecondaryInfoRenderer;
+    if (s) {
+      out = (s.attributedDescription && s.attributedDescription.content) || text(s.description) || '';
+      if (out) return;
+    }
+    for (const k in n) walk(n[k]);
+  };
+  walk(d);
+  return { id, desc: out.slice(0, 8000) };
 }
 
 // Related videos for the "Up next" feed. Uses the WEB client's `next` endpoint (same family as search).
@@ -538,6 +560,7 @@ async function streams(id, poToken = '') {
         title: vd.title,
         author: vd.author,
         cid: vd.channelId || '',
+        desc: String(vd.shortDescription || '').slice(0, 8000),
         dur: +vd.lengthSeconds || 0,
         video: muxed,
         audio,
@@ -581,6 +604,7 @@ async function streams(id, poToken = '') {
         title: vd.title,
         author: vd.author,
         cid: vd.channelId || '',
+        desc: String(vd.shortDescription || '').slice(0, 8000),
         dur: +vd.lengthSeconds || 0,
         video: muxed,
         audio: aud[0] && aud[0].url,
@@ -747,14 +771,14 @@ async function pubStreams(id) {
       const a = (d.audioStreams || []).filter((s) => s.url).sort((x, y) => y.bitrate - x.bitrate);
       const am = a.find((s) => /mp4|m4a/.test(s.mimeType || '')) || a[0];
       if (!v.length && !am) throw new Error('empty');
-      return { title: d.title, author: d.uploader, cid: (String(d.uploaderUrl || '').match(/(UC[\w-]{22})/) || [])[1] || '', dur: d.duration, video: v, audio: am && am.url, extractionClient: 'Public Piped via Worker' };
+      return { title: d.title, author: d.uploader, cid: (String(d.uploaderUrl || '').match(/(UC[\w-]{22})/) || [])[1] || '', desc: htmlToText(d.description), dur: d.duration, video: v, audio: am && am.url, extractionClient: 'Public Piped via Worker' };
     }),
     ...pool.inv.map((b) => async () => {
       const d = await get(`${b}/api/v1/videos/${id}?local=true`);
       const v = (d.formatStreams || []).map((s) => ({ url: s.url, h: parseInt(s.qualityLabel) || 0 }));
       const a = (d.adaptiveFormats || []).filter((s) => (s.type || '').startsWith('audio')).sort((x, y) => y.bitrate - x.bitrate);
       if (!v.length && !a.length) throw new Error('empty');
-      return { title: d.title, author: d.author, cid: d.authorId || '', dur: d.lengthSeconds, video: v, audio: a[0] && a[0].url, extractionClient: 'Public Invidious via Worker' };
+      return { title: d.title, author: d.author, cid: d.authorId || '', desc: String(d.description || '').slice(0, 8000), dur: d.lengthSeconds, video: v, audio: a[0] && a[0].url, extractionClient: 'Public Invidious via Worker' };
     }),
   ];
   try { return await Promise.any(jobs.map((j) => j())); }
@@ -925,6 +949,7 @@ const handleObj = {
       if (u.pathname === '/api/pub') return json(200, await pubStreams(u.searchParams.get('id')));
       if (u.pathname === '/api/instances') return json(200, await discoverPublicInstances(u.searchParams.get('refresh') === '1'));
       if (u.pathname === '/api/comments') return json(200, await comments(u.searchParams.get('id'), u.searchParams.get('c') || ''));
+      if (u.pathname === '/api/desc') return json(200, await describe(u.searchParams.get('id')));
       if (u.pathname === '/api/related') return json(200, await related(u.searchParams.get('id')));
       if (u.pathname === '/api/streams') {
         let streamArgs = {
