@@ -561,8 +561,8 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <label class="chk"><input type="checkbox" id="s_compat"> Compatibility mode</label>
   <small>Turns off the built-in server and the attestation step, and uses only the public Piped/Invidious servers. Search and video can load slowly, or fail when those servers are busy. Your previous settings come back when you turn it off.</small>
   <label>Built-in server</label>
-  <small>PTTube's own Cloudflare Worker handles search, streaming and downloads. Leave the address blank when the page is served from the same Worker; on a different site, or when opened as a file, enter its address.</small>
-  <label>Server address</label><input id="s_server" placeholder="https://pttube.yourname.workers.dev">
+  <small>PTTube's coordinator routes playback across the US West, US East and Europe Workers. Leave this blank to use the configured default coordinator; on a different setup, enter its API address.</small>
+  <label>Server address</label><input id="s_server" placeholder="https://pttube-multiregion-coordinator.rhubix74.workers.dev">
   <label>Access token</label><input id="s_token" type="password" placeholder="the TOKEN secret you set on the Worker">
   <small>Get MP3 saves audio as .m4a, because a Worker cannot run ffmpeg to convert to true MP3.</small>
   <label class="chk"><input type="checkbox" id="s_fb"> Also try public Piped/Invidious servers if the built-in one fails</label>
@@ -660,7 +660,7 @@ async function firstOk(list,fn){
   throw err||new Error('No servers configured');
 }
 const idFrom=s=>{s=s.trim();let m=s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);if(m)return m[1];return /^[\w-]{11}$/.test(s)?s:null};
-const DEFAULT_SERVER=window.PT_SERVER||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin:'https://pttube.rhubix74.workers.dev');
+const DEFAULT_SERVER=window.PT_SERVER||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin:'https://pttube-multiregion-coordinator.rhubix74.workers.dev');
 const base=()=>(S.server||DEFAULT_SERVER).replace(/\/+$/,'');
 const api=(p,o={})=>{if(S.builtin===false)throw new Error('The built-in server is turned off in Settings');const q=new URLSearchParams(o);if(p==='streams'&&window.ptFresh){q.set('fresh','1');window.ptFresh=false}if(S.token)q.set('k',S.token);return base()+'/api/'+p+'?'+q};
 const pub=l=>S.fallback?l:[];
