@@ -517,6 +517,94 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
 [data-theme=eclipse] button.on,[data-theme=eclipse] button.pri{color:#2b1600;border-color:#ffb938}
 [data-theme=eclipse] .tchip.pick:not(.on){background:linear-gradient(#fbf7ee,#e2dccd);color:#26222f;border-color:#bdb6a4}
 [data-theme=eclipse] .shield::before{background:radial-gradient(#fff3c4,#ffb938 55%,#c76e00);box-shadow:0 0 8px #ffb938}
+
+/* ================= IRON MAN: armour HUD, red/gold plates, cyan reactor glow ================= */
+[data-theme=ironman]{--bg:#0a0c13;--sf:#131621;--sf2:#1d2130;--tx:#f0ecdf;--mu:#9aa0b4;--ac:#f2b632;--ac2:#5fe3ff;--bd:#3a3f55;--r:3px;
+ --bgtex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'%3E%3Cdefs%3E%3CradialGradient id='c'%3E%3Cstop offset='0' stop-color='%23bff6ff' stop-opacity='.9'/%3E%3Cstop offset='.35' stop-color='%235fe3ff' stop-opacity='.45'/%3E%3Cstop offset='1' stop-color='%235fe3ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E %3Ccircle cx='300' cy='300' r='290' fill='url(%23c)' opacity='.35'/%3E%3Cg fill='none' stroke='%235fe3ff' stroke-opacity='.55' stroke-width='3'%3E%3Ccircle cx='300' cy='300' r='70'/%3E%3Ccircle cx='300' cy='300' r='80' stroke-width='10' stroke-opacity='.4'/%3E%3Ccircle cx='300' cy='300' r='255'/%3E%3Ccircle cx='300' cy='300' r='270' stroke-opacity='.3'/%3E%3Ccircle cx='300' cy='300' r='170' stroke-dasharray='6 10' stroke-opacity='.4'/%3E%3C/g%3E%3Cg stroke='%235fe3ff' stroke-opacity='.5' stroke-width='6'%3E%3Cline x1='380.0' y1='300.0' x2='550.0' y2='300.0'/%3E%3Cline x1='364.7' y1='347.0' x2='502.3' y2='446.9'/%3E%3Cline x1='324.7' y1='376.1' x2='377.3' y2='537.8'/%3E%3Cline x1='275.3' y1='376.1' x2='222.7' y2='537.8'/%3E%3Cline x1='235.3' y1='347.0' x2='97.7' y2='446.9'/%3E%3Cline x1='220.0' y1='300.0' x2='50.0' y2='300.0'/%3E%3Cline x1='235.3' y1='253.0' x2='97.7' y2='153.1'/%3E%3Cline x1='275.3' y1='223.9' x2='222.7' y2='62.2'/%3E%3Cline x1='324.7' y1='223.9' x2='377.3' y2='62.2'/%3E%3Cline x1='364.7' y1='253.0' x2='502.3' y2='153.1'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cg fill-rule='evenodd'%3E%3Cpath d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.31h-.01L17 6.35V0h-2zm0 49v-8l12.99-7.5H28v2.31h-.01L17 42.15V49h-2z' fill='%25235fe3ff' fill-opacity='.1'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(ellipse 70% 50% at 100% 100%,#c8102e33,#0000 70%),linear-gradient(#0a0c13,#10131d);
+ --bgsz:520px 520px,28px 49px,100% 100%,100% 100%;--bgpos:right -140px bottom -140px,0 0,0 0,0 0;--bgatt:fixed,scroll,fixed,fixed;
+ --sftex:linear-gradient(#ffffff0d,#0000 40%);--sfsz:100% 100%;
+ --pansh:inset 0 0 0 1px #5fe3ff2e,0 0 0 1px #05060b,0 4px 14px #000a;--cardhov:inset 0 0 0 1px #f2b63299,0 0 0 1px var(--ac),0 0 20px #f2b63244;
+ --hdrsh:0 4px 18px #000c;--hdry:-1px;--hdrh:3px;--hdrline:linear-gradient(90deg,#c8102e,#f2b632 35%,#f2b632 65%,#c8102e);
+ --btn:linear-gradient(#2a2f45,#171a28);--btnsh:inset 0 1px 0 #ffffff26,inset 0 0 0 1px #5fe3ff26,0 1px 3px #000a;
+ --btnon:linear-gradient(#ffd466,#f2b632 48%,#c98a0c 52%,#e8a91e);--btnonsh:inset 0 1px 0 #fff9,0 0 14px #f2b63288;--glow:0 0 8px #5fe3ff33;--inpsh:inset 0 2px 5px #000c}
+[data-theme=ironman] body,[data-theme=ironman] header{background-repeat:no-repeat,repeat,no-repeat,no-repeat}
+[data-theme=ironman] .card,[data-theme=ironman] aside,[data-theme=ironman] #stage,[data-theme=ironman] .cm,[data-theme=ironman] #jk_out,[data-theme=ironman] .jk_cloak,[data-theme=ironman] dialog{background-color:#131621e6}
+[data-theme=ironman] header{background-color:#0a0c13f0;background-image:linear-gradient(#171b29,#0b0d15)}
+[data-theme=ironman] button.on,[data-theme=ironman] button.pri{color:#1c1200;text-shadow:0 1px 0 #ffffff77}
+[data-theme=ironman] button{border-radius:3px 10px 3px 10px}
+[data-theme=ironman] h3{text-transform:uppercase;letter-spacing:.1em;font-size:12.5px;color:#5fe3ff}
+[data-theme=ironman] .shield::before{background:radial-gradient(#e8fbff,#5fe3ff 55%,#0b7f99);box-shadow:0 0 10px #5fe3ff}
+
+/* ================= PARAPPA: flat paper-cut pop, thick outlines, sunburst ================= */
+[data-theme=parappa]{--bg:#ffe27a;--sf:#fffdf0;--sf2:#ffefb0;--tx:#2a1a10;--mu:#7a5326;--ac:#ff5f9e;--ac2:#2fa8e8;--bd:#2a1a10;--r:16px;
+ --bgtex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg%3E%3Ccircle cx='24' cy='28' r='8' fill='%23ff6fa5' fill-opacity='.45'/%3E%3Ccircle cx='110' cy='60' r='12' fill='%233fb6f2' fill-opacity='.4'/%3E%3Ccircle cx='70' cy='130' r='7' fill='%23ff9a3d' fill-opacity='.5'/%3E%3Ccircle cx='142' cy='140' r='9' fill='%238ee06a' fill-opacity='.45'/%3E%3Cpath d='M60 20 l5 12 12 2 -9 8 3 12 -11 -7 -11 7 3 -12 -9 -8 12 -2z' fill='%23fff' fill-opacity='.7' transform='translate(20 20) scale(.8)'/%3E%3C/g%3E%3C/svg%3E"),repeating-conic-gradient(from 0deg at 50% 38%,#ffe27a 0 9deg,#ffd652 9deg 18deg);--bgsz:160px 160px,100% 100%;--bgatt:fixed,fixed;
+ --pansh:4px 4px 0 #2a1a10;--cardhov:6px 6px 0 var(--ac),0 0 0 2px #2a1a10;
+ --hdrsh:0 4px 0 #2a1a10;--hdry:-1px;--hdrh:0;
+ --btn:linear-gradient(#ffffff,#fff4c9);--btnsh:3px 3px 0 #2a1a10;--btnon:linear-gradient(#ff8fbb,#ff5f9e);--btnonsh:3px 3px 0 #2a1a10;--inpsh:inset 2px 2px 0 #2a1a1022}
+[data-theme=parappa] button,[data-theme=parappa] input,[data-theme=parappa] select,[data-theme=parappa] textarea,[data-theme=parappa] .card,[data-theme=parappa] aside,[data-theme=parappa] #stage,[data-theme=parappa] dialog{border-width:3px;border-color:#2a1a10}
+[data-theme=parappa] header{background-color:#ff9a3d;background-image:linear-gradient(#ffb15c,#ff9a3d);border-bottom:3px solid #2a1a10}
+[data-theme=parappa] body,[data-theme=parappa] input,[data-theme=parappa] button,[data-theme=parappa] select,[data-theme=parappa] textarea{font-family:"Chalkboard SE","Comic Sans MS","Trebuchet MS",system-ui,sans-serif}
+[data-theme=parappa] button,[data-theme=parappa] input,[data-theme=parappa] select{border-radius:999px;font-weight:700}
+[data-theme=parappa] textarea{border-radius:14px}
+[data-theme=parappa] input{padding-left:16px}
+[data-theme=parappa] button.on,[data-theme=parappa] button.pri{color:#fff;text-shadow:0 2px 0 #2a1a10}
+[data-theme=parappa] button:active{transform:translate(3px,3px);box-shadow:none}
+[data-theme=parappa] h3{font-weight:800}
+[data-theme=parappa] .shield::before{background:#2fa8e8;border:2px solid #2a1a10}
+
+/* ================= SPIDER-MAN: comic halftone, web strands, red and blue ================= */
+[data-theme=spidey]{--bg:#10185a;--sf:#161f6e;--sf2:#212d92;--tx:#f4f6ff;--mu:#a9b4ec;--ac:#ff3b30;--ac2:#5fb0ff;--bd:#000000;--r:4px;
+ --bgtex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='760' viewBox='0 0 760 760'%3E%3Cpath d='M0 0L760 0M0 0L741 169M0 0L685 330M0 0L594 474M0 0L474 594M0 0L330 685M0 0L169 741M0 0L0 760M90 0Q73 8 88 20M88 20Q70 24 81 39M81 39Q62 39 70 56M70 56Q52 52 56 70M56 70Q39 62 39 81M39 81Q24 70 20 88M20 88Q8 73 0 90M170 0Q139 16 166 38M166 38Q132 46 153 74M153 74Q118 74 133 106M133 106Q99 99 106 133M106 133Q74 118 74 153M74 153Q46 132 38 166M38 166Q16 139 0 170M260 0Q212 24 253 58M253 58Q201 70 234 113M234 113Q181 113 203 162M203 162Q151 151 162 203M162 203Q113 181 113 234M113 234Q70 201 58 253M58 253Q24 212 0 260M360 0Q293 33 351 80M351 80Q279 97 324 156M324 156Q250 157 281 224M281 224Q209 209 224 281M224 281Q157 250 156 324M156 324Q97 279 80 351M80 351Q33 293 0 360M470 0Q383 43 458 105M458 105Q364 127 423 204M423 204Q326 205 367 293M367 293Q273 273 293 367M293 367Q205 326 204 423M204 423Q127 364 105 458M105 458Q43 383 0 470M590 0Q481 54 575 131M575 131Q457 160 532 256M532 256Q410 257 461 368M461 368Q342 342 368 461M368 461Q257 410 256 532M256 532Q160 457 131 575M131 575Q54 481 0 590' fill='none' stroke='%23ffffff' stroke-opacity='.3' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Ccircle cx='3' cy='3' r='1.5' fill='%23ff3b30' fill-opacity='.32'/%3E%3Ccircle cx='9' cy='9' r='1.5' fill='%23ff3b30' fill-opacity='.32'/%3E%3C/svg%3E"),radial-gradient(ellipse 90% 60% at 20% 0,#2b3bb8,#0000 70%),linear-gradient(#10185a,#0a0f3a);
+ --bgsz:760px 760px,12px 12px,100% 100%,100% 100%;--bgpos:left -60px top -40px,0 0,0 0,0 0;--bgatt:fixed,fixed,fixed,fixed;
+ --sftex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Ccircle cx='3' cy='3' r='1.5' fill='%23ff3b30' fill-opacity='.32'/%3E%3Ccircle cx='9' cy='9' r='1.5' fill='%23ff3b30' fill-opacity='.32'/%3E%3C/svg%3E");--sfsz:12px 12px;
+ --pansh:4px 4px 0 #000;--cardhov:5px 5px 0 var(--ac),0 0 0 2px #000;
+ --hdrsh:0 4px 0 #000;--hdry:-1px;--hdrh:0;
+ --btn:linear-gradient(#e83a30,#b5160e);--btnsh:3px 3px 0 #000;--btnon:linear-gradient(#6fb8ff,#2f7de0);--btnonsh:3px 3px 0 #000;--inpsh:inset 2px 2px 0 #0007}
+[data-theme=spidey] body,[data-theme=spidey] header{background-repeat:no-repeat,repeat,no-repeat,no-repeat}
+[data-theme=spidey] button,[data-theme=spidey] input,[data-theme=spidey] select,[data-theme=spidey] textarea,[data-theme=spidey] .card,[data-theme=spidey] aside,[data-theme=spidey] #stage,[data-theme=spidey] dialog{border-width:2px;border-color:#000}
+[data-theme=spidey] .card,[data-theme=spidey] aside,[data-theme=spidey] #stage,[data-theme=spidey] .cm,[data-theme=spidey] #jk_out,[data-theme=spidey] .jk_cloak,[data-theme=spidey] dialog{background-color:#161f6eee}
+[data-theme=spidey] header{background-color:#0c1250;background-image:linear-gradient(#e8281e 0 5px,#0000 5px),linear-gradient(#1a2480,#0c1250);border-bottom:3px solid #000}
+[data-theme=spidey] button{color:#fff;text-shadow:1px 1px 0 #000;font-weight:700}
+[data-theme=spidey] button.on,[data-theme=spidey] button.pri{color:#fff}
+[data-theme=spidey] h3{text-transform:uppercase;letter-spacing:.08em;text-shadow:2px 2px 0 #000;color:#fff}
+[data-theme=spidey] button:active{transform:translate(3px,3px);box-shadow:none}
+[data-theme=spidey] .shield::before{background:#ff3b30;border:2px solid #000}
+
+/* ================= ASTRO BOT: glossy toy-box blue, floating shape confetti ================= */
+[data-theme=astro]{--bg:#0f2f9c;--sf:#16409f;--sf2:#2257cf;--tx:#ffffff;--mu:#b9d1ff;--ac:#19d0ff;--ac2:#ffe14a;--bd:#6aa2ff;--r:20px;
+ --bgtex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cg fill='none' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' opacity='.38'%3E %3Cpolygon points='60,60 100,60 80,26' stroke='%237ee08a'/%3E%3Ccircle cx='260' cy='70' r='20' stroke='%23ff6b7a'/%3E%3Cpath d='M360 40l30 30M390 40l-30 30' stroke='%236bd0ff'/%3E%3Crect x='170' y='170' width='36' height='36' rx='3' stroke='%23ff9ad5' transform='rotate(14 188 188)'/%3E %3Ccircle cx='60' cy='260' r='14' stroke='%23ffe14a'/%3E%3Cpolygon points='330,300 372,300 351,264' stroke='%237ee08a' transform='rotate(-18 351 288)'/%3E%3Cpath d='M120 350l28 28M148 350l-28 28' stroke='%23ff6b7a'/%3E%3Crect x='290' y='360' width='28' height='28' rx='3' stroke='%236bd0ff'/%3E%3Ccircle cx='380' cy='180' r='10' stroke='%23ff9ad5'/%3E%3C/g%3E %3Cg fill='%23fff' opacity='.5'%3E%3Ccircle cx='20' cy='150' r='3'/%3E%3Ccircle cx='220' cy='300' r='2.5'/%3E%3Ccircle cx='320' cy='130' r='3'/%3E%3Ccircle cx='100' cy='190' r='2'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(circle at 20% 15%,#4fa6ff88,#0000 35%),radial-gradient(circle at 85% 85%,#19d0ff55,#0000 40%),linear-gradient(#1c55e0,#0b2480);--bgsz:420px 420px,100% 100%,100% 100%,100% 100%;--bgatt:fixed,fixed,fixed,fixed;
+ --pansh:inset 0 1px 0 #ffffff66,inset 0 0 0 1px #ffffff1f,0 6px 18px #04134d88;--cardhov:inset 0 1px 0 #ffffffaa,0 0 0 3px var(--ac),0 8px 22px #19d0ff66;
+ --hdrsh:inset 0 -1px 0 #ffffff33,0 4px 16px #04134d88;--hdry:-1px;--hdrh:3px;--hdrline:linear-gradient(90deg,#ff6b7a,#ffe14a,#7ee08a,#19d0ff,#ff9ad5);
+ --btn:linear-gradient(#ffffff,#e4efff 50%,#c3d9ff 51%,#e9f2ff);--btnsh:inset 0 1px 0 #fff,0 3px 0 #8fb2f0,0 5px 8px #04134d66;--btnon:linear-gradient(#9fefff,#19d0ff 50%,#00a8e0 51%,#37d9ff);--btnonsh:inset 0 1px 0 #ffffffcc,0 3px 0 #0a7fb0,0 0 16px #19d0ffaa;--inpsh:inset 0 2px 5px #04134daa;--glow:0 1px 3px #04134d99}
+[data-theme=astro] .card,[data-theme=astro] aside,[data-theme=astro] #stage,[data-theme=astro] .cm,[data-theme=astro] #jk_out,[data-theme=astro] .jk_cloak,[data-theme=astro] dialog{background-color:#16409fd8;background-image:linear-gradient(#ffffff30,#ffffff08 40%,#00000022)}
+[data-theme=astro] header{background-color:#0f2f9ce6;background-image:linear-gradient(#2a62dc,#143a9e)}
+[data-theme=astro] button,[data-theme=astro] input,[data-theme=astro] select{border-radius:999px}
+[data-theme=astro] textarea{border-radius:18px}
+[data-theme=astro] input{padding-left:16px}
+[data-theme=astro] button{color:#14316f;font-weight:700}
+[data-theme=astro] button.on,[data-theme=astro] button.pri{color:#03324a;text-shadow:0 1px 0 #ffffff99}
+[data-theme=astro] button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #fff,0 1px 0 #8fb2f0}
+[data-theme=astro] .shield::before{background:radial-gradient(#fff,#19d0ff 60%);box-shadow:0 0 8px #19d0ff}
+
+/* ================= SUPER MARIO: blue sky, pixel clouds, hills, brick ground ================= */
+[data-theme=mario]{--bg:#5c94fc;--sf:#fffbe8;--sf2:#ffe9a0;--tx:#161616;--mu:#13306b;--ac:#e52521;--ac2:#fbd000;--bd:#000000;--r:0px;
+ --bgtex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23c84c0c'/%3E%3Cg fill='none' stroke='%23000' stroke-width='3'%3E%3Cpath d='M0 1.5H64M0 22.5H64M0 43.5H64M0 63.5H64'/%3E%3Cpath d='M32 1.5V22.5M16 22.5V43.5M48 22.5V43.5M32 43.5V63.5M0 1.5V22.5'/%3E%3C/g%3E%3Cg fill='%23f8a060' opacity='.6'%3E%3Crect x='3' y='4' width='26' height='3'/%3E%3Crect x='35' y='4' width='26' height='3'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'%3E%3Cg stroke='%23000' stroke-width='3'%3E%3Cpath d='M0 200 C 90 60 210 60 300 200Z' fill='%233ea53a'/%3E%3Cpath d='M420 200 C 540 20 700 20 820 200Z' fill='%232f8f2d'/%3E%3Cpath d='M900 200 C 980 80 1090 80 1180 200Z' fill='%233ea53a'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 260' preserveAspectRatio='xMinYMin slice'%3E%3Cg transform='translate(110 80)'%3E%3Cg%3E%3Crect x='0' y='40' width='150' height='34' fill='%23fff'/%3E%3Crect x='20' y='20' width='110' height='24' fill='%23fff'/%3E%3Crect x='50' y='4' width='50' height='20' fill='%23fff'/%3E%3Crect x='0' y='66' width='150' height='8' fill='%23b9d4ff'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(640 40) scale(1.3)'%3E%3Cg%3E%3Crect x='0' y='40' width='150' height='34' fill='%23fff'/%3E%3Crect x='20' y='20' width='110' height='24' fill='%23fff'/%3E%3Crect x='50' y='4' width='50' height='20' fill='%23fff'/%3E%3Crect x='0' y='66' width='150' height='8' fill='%23b9d4ff'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(1000 110) scale(.9)'%3E%3Cg%3E%3Crect x='0' y='40' width='150' height='34' fill='%23fff'/%3E%3Crect x='20' y='20' width='110' height='24' fill='%23fff'/%3E%3Crect x='50' y='4' width='50' height='20' fill='%23fff'/%3E%3Crect x='0' y='66' width='150' height='8' fill='%23b9d4ff'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"),linear-gradient(#5c94fc,#8cb8ff);--bgsz:64px 64px,100% 150px,100% 260px,100% 100%;--bgpos:left bottom,left bottom 64px,left 70px,0 0;--bgatt:fixed,fixed,fixed,fixed;
+ --pansh:4px 4px 0 #000;--cardhov:4px 4px 0 var(--ac),0 0 0 3px #000;
+ --hdrsh:0 4px 0 #000;--hdry:-1px;--hdrh:10px;--hdrline:repeating-linear-gradient(90deg,#c84c0c 0 30px,#000 30px 32px),#c84c0c;
+ --btn:linear-gradient(#ffffff,#f1ead0);--btnsh:3px 3px 0 #000;--btnon:linear-gradient(#ff5a50,#e52521);--btnonsh:3px 3px 0 #000;--inpsh:inset 2px 2px 0 #00000026}
+[data-theme=mario] body{background-repeat:repeat-x,no-repeat,no-repeat,no-repeat}
+[data-theme=mario] button,[data-theme=mario] input,[data-theme=mario] select,[data-theme=mario] textarea,[data-theme=mario] .card,[data-theme=mario] aside,[data-theme=mario] #stage,[data-theme=mario] dialog{border-width:3px;border-color:#000}
+[data-theme=mario] header{background-color:#5c94fc;background-image:linear-gradient(#5c94fc,#7aa8ff);padding-bottom:16px}
+[data-theme=mario] body,[data-theme=mario] input,[data-theme=mario] button,[data-theme=mario] select,[data-theme=mario] textarea{font-family:ui-monospace,Menlo,Consolas,monospace}
+[data-theme=mario] button{font-weight:700}
+[data-theme=mario] button.on,[data-theme=mario] button.pri{color:#fff;text-shadow:2px 2px 0 #000}
+[data-theme=mario] h3,[data-theme=mario] #gt{color:#fff;text-shadow:2px 2px 0 #000;font-weight:800}
+[data-theme=mario] button:active{transform:translate(3px,3px);box-shadow:none}
+[data-theme=mario] .shield::before{border-radius:0;background:#fbd000;border:2px solid #000}
+
+[data-theme=astro] .tchip.pick:not(.on){background:linear-gradient(#ffffff,#d6e6ff);color:#14316f;border-color:#fff}
+[data-theme=mario] .tchip.pick.on{color:#fff;text-shadow:2px 2px 0 #000}
+[data-theme=mario] .tchip.pick:not(.on){color:#161616}
 </style>
 </head>
 <body>
@@ -581,7 +669,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
 <dialog id="dlg">
   <h2 style="margin-top:0;font-family:'Bricolage Grotesque',system-ui">Settings</h2>
   <label>Theme</label>
-  <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option><option value="wii">Wii Channels</option><option value="nes">NES Console</option><option value="gameboy">Game Boy</option><option value="luna">Luna Hills</option><option value="aero">Aero Glass</option><option value="towers">Blue Towers</option><option value="swirl">Dreamcast Swirl</option><option value="c64">C64 Blue</option><option value="platinum">Platinum</option><option value="arcade">Arcade Carpet</option><option value="xbox">Xbox 2001</option><option value="jolly">Frutiger Jolly</option><option value="eclipse">Eclipse</option></select>
+  <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option><option value="wii">Wii Channels</option><option value="nes">NES Console</option><option value="gameboy">Game Boy</option><option value="luna">Luna Hills</option><option value="aero">Aero Glass</option><option value="towers">Blue Towers</option><option value="swirl">Dreamcast Swirl</option><option value="c64">C64 Blue</option><option value="platinum">Platinum</option><option value="arcade">Arcade Carpet</option><option value="xbox">Xbox 2001</option><option value="jolly">Frutiger Jolly</option><option value="eclipse">Eclipse</option><option value="ironman">Iron Man</option><option value="parappa">PaRappa Pop</option><option value="spidey">Spider-Man</option><option value="astro">Astro Bot</option><option value="mario">Super Mario</option></select>
   <div class="row" style="margin-top:8px"><button type="button" id="s_fs">Fullscreen</button></div><small id="s_fsmsg"></small>
   <label>Reliability</label>
   <small id="r_status">Checking the built-in server…</small>
@@ -590,6 +678,10 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <label class="chk"><input type="checkbox" id="r_pre"> Get the next queued video ready in the background</label>
   <label class="chk"><input type="checkbox" id="r_disc"> Look for new public Piped and Invidious servers on its own when none are working</label>
   <small id="r_discmsg"></small>
+  <label class="chk"><input type="checkbox" id="r_auto"> Save every video I watch offline automatically</label>
+  <label class="chk">Keep at most <input type="number" id="r_autocap" min="1" max="500" style="width:84px"> auto-saved videos (the oldest go first; videos you saved yourself are never removed)</label>
+  <label class="chk">Skip videos longer than <input type="number" id="r_automax" min="0" max="600" style="width:84px"> minutes (0 = no limit)</label>
+  <small id="r_automsg">Saves a copy to this browser once a video has been playing for a few seconds. Uses extra data and storage, and follows the quality and music/video mode you are using.</small>
   <div class="row"><button type="button" id="r_test">Test connection now</button><button type="button" id="r_clear">Clear saved results</button><button type="button" id="r_reset">Reset server memory</button></div>
   <small id="r_msg">Saved results stay in this browser only. Offline video copies are separate and always play.</small>
   <label>Library backup</label>
@@ -1891,9 +1983,9 @@ $('#diagtools').style.display='flex';
 
 
 /* ---------- themes, shortcuts and quality-of-life ---------- */
-const THEMES=['dark','dark-depth','light','light-depth','midnight','paper','sakura','terminal','dusk','cruiser','synthwave','ocean','nord','forest','amber','crimson','oled','leather','woody','wii','nes','gameboy','luna','aero','towers','swirl','c64','platinum','arcade','xbox','jolly','eclipse'];
+const THEMES=['dark','dark-depth','light','light-depth','midnight','paper','sakura','terminal','dusk','cruiser','synthwave','ocean','nord','forest','amber','crimson','oled','leather','woody','wii','nes','gameboy','luna','aero','towers','swirl','c64','platinum','arcade','xbox','jolly','eclipse','ironman','parappa','spidey','astro','mario'];
 function cycleTheme(){const i=THEMES.indexOf(S.theme);S.theme=THEMES[(i+1)%THEMES.length];saveS();applyTheme();$('#s_theme').value=S.theme;
-  const n=({wii:'Wii Channels',nes:'NES Console',gameboy:'Game Boy',luna:'Luna Hills',aero:'Aero Glass',towers:'Blue Towers',swirl:'Dreamcast Swirl',c64:'C64 Blue',platinum:'Platinum',arcade:'Arcade Carpet',xbox:'Xbox 2001',jolly:'Frutiger Jolly',eclipse:'Eclipse'})[S.theme]||S.theme.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');$('#btheme').title='Theme: '+n+' (T to switch)';$('#shield').textContent='theme: '+n;setTimeout(applyTheme,1500)}
+  const n=({wii:'Wii Channels',nes:'NES Console',gameboy:'Game Boy',luna:'Luna Hills',aero:'Aero Glass',towers:'Blue Towers',swirl:'Dreamcast Swirl',c64:'C64 Blue',platinum:'Platinum',arcade:'Arcade Carpet',xbox:'Xbox 2001',jolly:'Frutiger Jolly',eclipse:'Eclipse',ironman:'Iron Man',parappa:'PaRappa Pop',spidey:'Spider-Man',astro:'Astro Bot',mario:'Super Mario'})[S.theme]||S.theme.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');$('#btheme').title='Theme: '+n+' (T to switch)';$('#shield').textContent='theme: '+n;setTimeout(applyTheme,1500)}
 $('#btheme').onclick=cycleTheme;
 
 // resume where you left off
@@ -2821,6 +2913,44 @@ function ptWatchServers(){if(document.visibilityState==='visible'&&navigator.onL
 setInterval(ptWatchServers,2*60e3);setTimeout(ptWatchServers,8000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(ptWatchServers,1500)});
 (function(){const c=$('#r_disc');if(!c)return;c.checked=S.autoDiscover!==false;c.onchange=e=>{S.autoDiscover=e.target.checked;saveS()}})();
+
+
+/* ---- save every video I watch ---- */
+const ptAutoSeen=new Set();let ptAutoWarned=false;
+const ptAutoCap=()=>Math.max(1,Math.min(500,+S.autoDlCap||50));
+async function ptAutoEvict(){
+  const autos=D.dl.filter(x=>x.auto).sort((a,b)=>b.t-a.t);
+  for(const x of autos.slice(ptAutoCap()))await ptRemove(x.id);
+}
+async function ptAutoSave(){
+  if(!S.autoDl||!cur||!cur._s||cur._s.offline||navigator.onLine===false)return;
+  const item={...cur},s=cur._s,id=item.id;
+  if(ptAutoSeen.has(id)||D.dl.some(x=>x.id===id))return;
+  const max=S.autoDlMax==null?60:+S.autoDlMax,dur=+(s.dur||item.dur)||0;
+  if(max>0&&dur>max*60)return;
+  if(navigator.connection&&navigator.connection.saveData)return;
+  if(ptJob)return;
+  ptAutoSeen.add(id);
+  const kind=S.mode==='music'?'audio':'video';
+  ptJob={id,ac:new AbortController(),auto:true};syncDl();
+  try{
+    await ptDownload({...item,title:s.title||item.title,author:s.author||item.author,cid:s.cid||item.cid,dur:s.dur||item.dur},s,kind,ptJob.ac.signal,
+      (g,t)=>{if(cur&&cur.id===id){const b=$('#bdl');if(b)b.textContent='Auto-saving '+(t?Math.floor(g*100/t)+'%':ptMB(g))+' (tap to cancel)'}});
+    const e=D.dl.find(x=>x.id===id);if(e){e.auto=true;saveD()}
+    await ptAutoEvict();
+    if(cur&&cur.id===id)msg('Saved a copy offline automatically.');
+  }catch(e){
+    if(!(e&&e.name==='AbortError')&&!ptAutoWarned){ptAutoWarned=true;ptToast('Auto-save could not store a video: '+conciseError(e))}
+  }finally{ptJob=null;syncDl();if(tab==='offline')renderList()}
+}
+v.addEventListener('playing',()=>{if(S.autoDl)setTimeout(ptAutoSave,4000)});
+(function(){
+  const on=$('#r_auto'),cap=$('#r_autocap'),mx=$('#r_automax');if(!on)return;
+  on.checked=!!S.autoDl;cap.value=ptAutoCap();mx.value=S.autoDlMax==null?60:S.autoDlMax;
+  on.onchange=e=>{S.autoDl=e.target.checked;saveS();if(S.autoDl){ptAutoWarned=false;ptAutoSave()}};
+  cap.onchange=e=>{S.autoDlCap=Math.max(1,Math.min(500,+e.target.value||50));e.target.value=S.autoDlCap;saveS();ptAutoEvict().then(()=>{if(tab==='offline')renderList()})};
+  mx.onchange=e=>{S.autoDlMax=Math.max(0,Math.min(600,+e.target.value||0));e.target.value=S.autoDlMax;saveS()};
+})();
 
 /* ---- start-up ---- */
 (()=>{
