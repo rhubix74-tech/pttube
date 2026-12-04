@@ -121,6 +121,10 @@ textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
 .tchip{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;border:1px solid var(--bd);border-radius:999px;background:var(--sf2)}
 .tchip.pin{border-color:var(--ac)}.tchip button{padding:0 7px;border-radius:999px;font-size:12px;line-height:20px}
 #tadd{display:flex;gap:8px}#tadd input{flex:1}
+.htabs{display:flex;gap:6px;margin:0 0 12px}.htabs.hide,#trend.hide{display:none}.htabs button{padding:6px 16px}
+.htabs button.on,.tchip.pick.on{background-image:var(--btnon,none);box-shadow:var(--btnonsh,none);text-shadow:none;background-color:var(--ac);color:var(--bg)}
+.tchip.pick{cursor:pointer;padding:4px 12px}.tchip.pick small{color:inherit;opacity:.7;margin-left:4px}
+#trend small.note{display:block;color:var(--mu);margin:2px 0 8px}
 #diagreport{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .spin{text-align:center;padding:30px;color:var(--mu)}
 #cmt{margin:0 0 22px}#cmt.hide{display:none}#cmt h3 small{font-weight:400;color:var(--mu)}#cmts{color:var(--mu);font-size:13px;padding:4px 0}
@@ -359,6 +363,8 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
       <div id="msg"></div>
     </div>
     <div id="cmt" class="hide"><h3>Comments <small id="cmtn"></small></h3><div id="cmts"></div><div id="cmtl"></div><button id="cmtm" type="button" style="display:none">Load more</button><small class="cmro">View only</small></div>
+    <div id="htabs" class="htabs hide"><button type="button" data-h="foryou">For you</button><button type="button" data-h="saved">Saved</button><button type="button" data-h="trending">Trending</button></div>
+    <div id="trend" class="hide"><div id="trchips" class="tchips"></div><small class="note" id="trnote"></small></div>
     <div id="feedwrap" class="hide"><h3><span id="ft">Up next</span><button id="bfeedref" type="button" title="Fetch fresh suggestions">Refresh</button><button id="btopics" type="button" title="Add or remove the topics PTTube leans toward">Topics</button></h3><div id="feed"></div></div>
     <div id="diagtools" style="padding:14px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
       <button id="bdiag" type="button">Run browser diagnostics</button>
@@ -460,6 +466,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
 <form method="dialog" style="margin-top:12px;text-align:right"><button>Close</button></form></dialog>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PT_FIRST=(()=>{try{if(localStorage.getItem('pt_s')||localStorage.getItem('pt_d')||localStorage.getItem('pt_int')||localStorage.getItem('pt_seeded'))return false;localStorage.setItem('pt_seedpending','1');return true}catch(e){return false}})();
 const DEF={theme:'cruiser',mode:'video',q:'720',
  piped:['https://pipedapi.kavin.rocks','https://pipedapi-libre.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.private.coffee','https://pipedapi.drgns.space','https://pipedapi.ducks.party','https://piped-api.codespace.cz','https://pipedapi.reallyaweso.me','https://piapi.ggtyler.dev','https://pipedapi.nosebs.ru','https://api.piped.yt'],
  inv:['https://inv.nadeko.net','https://invidious.nerdvpn.de','https://yt.chocolatemoo53.com','https://invidious.tiekoetter.com'],custom:'',server:'',token:'',fallback:true,pot:true,builtin:true,
@@ -1109,13 +1116,8 @@ var compatHidden=false;
 function applyCompat(){const b=$('#compatbar');if(b)b.hidden=!S.compat||compatHidden}
 function applyTheme(){document.documentElement.dataset.theme=S.theme;applyCompat();
   $('#shield').textContent=S.edu.on?'classroom filter on':'classroom filter off'}
-function openLibrary(){
-  closeChan();$('#q').value='';tab='favs';renderList();
-  if(D.favs.length)renderGrid(D.favs,'Your saved videos');
-  else{results=[];$('#gt').textContent='Your saved videos';$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">Nothing saved yet. Use Save on any video and it will show up here.</div>'}
-  showForYou();scrollTo({top:0,behavior:'smooth'});
-}
-function home(){closeChan();$('#q').value='';renderGrid(D.history.slice(0,12),'Pick up where you left off');if(!D.history.length)$('#gt').textContent='Search to begin';if(!cur)showForYou()}
+function openLibrary(){homeTab('foryou');scrollTo({top:0,behavior:'smooth'})}
+function home(){homeTab(forYou().length?'foryou':'trending')}
 function renderGrid(items,title){
   $('#gt').textContent=title;
   const vis=[];let hidden=0;
@@ -1129,8 +1131,8 @@ function renderGrid(items,title){
 }
 async function doSearch(v){
   v=v.trim();if(!v)return;
-  const cr=chanRef(v);if(cr){hideStage();return openChan(cr)}
-  closeChan();hideStage();
+  const cr=chanRef(v);if(cr){leaveHome();hideStage();return openChan(cr)}
+  leaveHome();closeChan();hideStage();
   const id=idFrom(v);if(id)return play({id,title:'',author:'',dur:0});
   intBump({title:v,author:''},1.5);
   $('#gt').textContent='Searching…';$('#grid').innerHTML='<div class="spin" style="grid-column:1/-1">Asking the built-in server…</div>';
@@ -1157,6 +1159,7 @@ function playErrorMessage(e) {
 }
 const isShortItem=i=>!!i&&(!!i.short||((+i.dur||0)>0&&(+i.dur||0)<=60));
 async function play(item,fromList,isDefault){
+  if(!isDefault)leaveHome();
   if(item&&item._full){item={...item};delete item._full}
   else if(!isDefault&&S.shortsView!==false&&isShortItem(item)&&VID.test(item.id||'')&&!blocked(item)&&!(S.edu.on&&S.edu.shorts)){openShorts(item);return}
   const pre=blocked(item);if(pre&&item.title){msg('Blocked: '+pre);$('#stage').classList.remove('hide');return}
@@ -1325,7 +1328,7 @@ async function searchChannels(q){
     return d.filter(i=>i.authorId).map(i=>({t:'c',id:i.authorId,title:i.author,handle:i.channelHandle||'',subs:i.subCount!=null?compact(i.subCount)+' subscribers':'',avatar:absUrl(((i.authorThumbnails||[]).slice(-1)[0]||{}).url,b),desc:i.description||''}))})}
 }
 async function doChanSearch(v){
-  v=v.trim();if(!v)return;closeChan();hideStage();
+  v=v.trim();if(!v)return;leaveHome();closeChan();hideStage();
   $('#gt').textContent='Searching channels…';$('#grid').innerHTML='<div class="spin" style="grid-column:1/-1">Looking for channels…</div>';
   try{renderMixed(await searchChannels(v),`Channels for “${v}”`)}
   catch(e){$('#gt').textContent='Channel search failed';$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">Could not search channels: '+esc(conciseError(e))+'</div>'}
@@ -1358,7 +1361,7 @@ function renderMixed(items,title,more,group){
 async function openChan(ref,tab){
   const prev=CH?CH.prev:{html:$('#grid').innerHTML,title:$('#gt').textContent,results};
   CH={ref,tab:tab||'videos',info:null,tabs:[],sp:'',items:[],next:'',sorts:[],q:'',sort:'',busy:false,pl:null,prev};
-  hideStage();$('#chan').classList.remove('hide');drawChan();
+  leaveHome();hideStage();$('#chan').classList.remove('hide');drawChan();
   $('#gt').textContent='Loading channel…';$('#grid').innerHTML='<div class="spin" style="grid-column:1/-1">Loading channel…</div>';
   scrollTo({top:0,behavior:'smooth'});
   await chanLoad();
@@ -1521,6 +1524,89 @@ async function openBlank(kind){
   }catch(e){try{w.close()}catch(_){}m.textContent='Failed: '+(e.message||e)}
 }
 $('#s_blank').onclick=()=>openBlank('blank');$('#s_blob').onclick=()=>openBlank('blob');
+
+/* ---------- home tabs: For you | Saved | Trending ---------- */
+let HOME=null;
+const CATS=[
+ {t:'music',q:'new music videos'},{t:'gaming',q:'gaming'},{t:'movie trailers',q:'official movie trailer'},{t:'news',q:'news today'},
+ {t:'sports',q:'sports highlights'},{t:'podcasts',q:'podcast full episode'},{t:'comedy',q:'comedy'},{t:'tech',q:'tech review'}];
+let TR={list:[],geo:'',t:0,sel:'',busy:false};
+try{const c=JSON.parse(localStorage.getItem('pt_tr')||'null');if(c&&Array.isArray(c.list)){TR.list=c.list;TR.geo=c.geo||'';TR.t=c.t||0}}catch(e){}
+function leaveHome(){HOME=null;$('#htabs').classList.add('hide');$('#trend').classList.add('hide');$('#gt').style.display='';$('#grid').style.display=''}
+function homeTab(name){
+  closeChan();$('#q').value='';
+  $('#htabs').classList.remove('hide');
+  document.querySelectorAll('#htabs button').forEach(b=>b.classList.toggle('on',b.dataset.h===name));
+  $('#trend').classList.toggle('hide',name!=='trending');
+  $('#gt').style.display='';$('#grid').style.display='';
+  if(name==='saved'){
+    tab='favs';renderList();
+    if(D.favs.length)renderGrid(D.favs,'Your saved videos');
+    else{results=[];$('#gt').textContent='Your saved videos';$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">Nothing saved yet. Use Save on any video and it will show up here.</div>'}
+    $('#feedwrap').classList.add('hide');
+  }else if(name==='foryou'){
+    showForYou();
+    if(feedItems&&feedItems.length){$('#gt').style.display='none';$('#grid').style.display='none'}
+    else{results=[];$('#gt').textContent='For you';$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">Nothing here yet. Watch something, or pick topics under Trending and Topics, and suggestions will show up.</div>'}
+  }else{
+    $('#feedwrap').classList.add('hide');trendOpenTab();
+  }
+  HOME=name;
+}
+const trendTopics=()=>{
+  const seen=new Set(),out=[];
+  CATS.forEach(c=>{seen.add(c.t);out.push({t:c.t,cat:true,q:c.q})});
+  TR.list.forEach(x=>{const k=String(x.t||'').toLowerCase();if(k&&!seen.has(k)&&!blocked({title:x.t,author:''})){seen.add(k);out.push({t:x.t,traffic:x.traffic||'',q:x.t})}});
+  return out;
+};
+function drawTrendChips(){
+  const L=trendTopics();
+  $('#trchips').innerHTML=L.map(o=>`<button type="button" class="tchip pick ${TR.sel===o.t?'on':''}" data-t="${esc(o.t)}">${esc(o.t)}${o.traffic?`<small>${esc(o.traffic)}</small>`:''}</button>`).join('')+'<button type="button" class="tchip pick" data-refresh="1" title="Fetch the latest trending topics">↻ Refresh</button>';
+  $('#trnote').textContent=TR.list.length?'YouTube retired its own Trending page, so these topics come from Google Trends and YouTube chart categories. Videos are the most-viewed from the past week.':'Showing YouTube chart categories. Live trending topics need the built-in server. Videos are the most-viewed from the past week.';
+}
+async function trendLoad(force){
+  if(TR.busy)return;if(!force&&TR.list.length&&Date.now()-TR.t<30*60*1000){seedTrending();return}
+  if(S.builtin===false)return;
+  TR.busy=true;
+  try{
+    const geo=((navigator.language||'en-US').split('-')[1]||'US').slice(0,2).toUpperCase();
+    const d=await jget(api('trending',{geo}),15000);
+    if(d&&Array.isArray(d.topics)&&d.topics.length){TR.list=d.topics.slice(0,25);TR.geo=d.geo||geo;TR.t=Date.now();try{localStorage.setItem('pt_tr',JSON.stringify({list:TR.list,geo:TR.geo,t:TR.t}))}catch(e){}}
+  }catch(e){plog('trending','topics failed',false,0,conciseError(e))}
+  finally{TR.busy=false}
+  seedTrending();if(HOME==='trending')drawTrendChips();
+}
+// First run only: give a brand-new profile a random batch of trending topics to start from (removable in Topics).
+function seedTrending(){
+  try{
+    if(localStorage.getItem('pt_seedpending')!=='1')return;
+    const pool=trendTopics().map(o=>o.t.toLowerCase().trim()).filter(t=>t.length>1&&t.length<=40);
+    if(!pool.length)return;
+    shuffle(pool).slice(0,6).forEach(t=>{if(!TOFF.has(t))INT[t]=Math.max(INT[t]||0,3)});
+    saveInt();localStorage.setItem('pt_seeded','1');localStorage.removeItem('pt_seedpending');
+  }catch(e){}
+}
+async function searchTrend(q){
+  if(S.builtin!==false){try{return await jget(api('search',{q,type:'trend'}),20000)}catch(e){if(!S.fallback)throw e}}
+  else if(!S.fallback)throw noBuiltin();
+  try{return await firstOk(pub(S.inv),async b=>{
+    const d=await jget(`${b}/api/v1/search?q=${encodeURIComponent(q)}&type=video&sort_by=view_count&date=week`);
+    const r=d.filter(i=>i.videoId&&(i.lengthSeconds||0)>60).map(i=>({t:'v',id:i.videoId,title:i.title,author:i.author,cid:i.authorId||'',dur:i.lengthSeconds,thumb:thumb(i.videoId)}));
+    if(!r.length)throw new Error('none');return r})}
+  catch(e){return (await search(q)).filter(i=>(i.t||'v')==='v'&&!i.short&&(+i.dur||0)>60)}
+}
+async function trendSelect(topic){
+  const o=trendTopics().find(x=>x.t===topic)||{t:topic,q:topic};TR.sel=o.t;drawTrendChips();
+  $('#gt').textContent='Trending: '+o.t;$('#grid').innerHTML='<div class="spin" style="grid-column:1/-1">Finding the most-viewed videos this week…</div>';
+  try{const items=await searchTrend(o.q);if(TR.sel!==o.t||HOME!=='trending')return;renderMixed(items,'Trending: '+o.t)}
+  catch(e){if(TR.sel===o.t){$('#gt').textContent='Trending unavailable';$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">Could not load trending videos: '+esc(conciseError(e))+'</div>'}}
+}
+function trendOpenTab(){
+  drawTrendChips();trendLoad(false).then(()=>{if(HOME==='trending')drawTrendChips()});
+  trendSelect(TR.sel||CATS[0].t);
+}
+document.querySelectorAll('#htabs button').forEach(b=>b.onclick=()=>homeTab(b.dataset.h));
+$('#trchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.refresh){trendLoad(true).then(()=>{drawTrendChips()});return}if(b.dataset.t)trendSelect(b.dataset.t)});
 
 /* ---------- settings ---------- */
 function lockCompat(){const c=$('#s_compat').checked;['#s_builtin','#s_fb','#s_pot'].forEach(i=>$(i).disabled=c);if(c){$('#s_builtin').checked=false;$('#s_fb').checked=true;$('#s_pot').checked=false}}
@@ -2022,7 +2108,7 @@ $('#list').addEventListener('click',e=>{
 
 /* ---------- default library video ---------- */
 const DEFAULT_VIDEO='601pow9hoxA';
-applyTheme();$('#qual').value=S.q;renderList();if(D.history.length)home();
+applyTheme();$('#qual').value=S.q;renderList();home();
 // Refresh public instance candidates in the background; the saved pool remains available if discovery is offline.
 if(S.builtin!==false)refreshPublicInstances(false).catch(e=>console.warn('[PTTube] instance discovery:',conciseError(e)));
 // default video: saved to everyone's library once (no autoplay); removing it later sticks
