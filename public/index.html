@@ -344,6 +344,128 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
 #netbar{display:flex;gap:10px;align-items:center;padding:6px 20px;font-size:13px;color:var(--tx);background:var(--sf2);border-bottom:1px solid var(--bd)}#netbar[hidden]{display:none}#netbar button{padding:1px 9px;font-size:12px}#netbar span{margin-right:auto}
 #pttoast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);max-width:min(92vw,520px);background:var(--sf2);color:var(--tx);border:1px solid var(--bd);border-radius:var(--r);padding:9px 14px;font-size:13px;box-shadow:0 6px 20px #0007;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:50}#pttoast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){#pttoast{transition:none}}
+
+/* ================= media-inspired themes (original artwork; colours and textures only) ================= */
+/* ---- WII CHANNELS: glossy white tiles, pale blue gradient ---- */
+[data-theme=wii]{--bg:#e6edf3;--sf:#ffffff;--sf2:#eef3f7;--tx:#35424d;--mu:#7a8b98;--ac:#2d9bd8;--ac2:#5cb85c;--bd:#c5d2dc;--r:16px;
+ --bgtex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='104'%3E%3Crect x='8' y='8' width='152' height='88' rx='14' fill='%23ffffff' fill-opacity='.25' stroke='%23dde6ee' stroke-width='1'/%3E%3Crect x='10' y='10' width='148' height='40' rx='12' fill='%23ffffff' fill-opacity='.2'/%3E%3C/svg%3E"),linear-gradient(#ffffff,#dde7ef 75%);--bgsz:168px 104px,100% 100%;--bgatt:scroll,fixed;
+ --sftex:linear-gradient(#ffffff,#f3f7fa 55%,#e9eff4);--sfsz:100% 100%;
+ --pansh:0 0 0 1px #ffffff,0 3px 10px #6f879933,inset 0 -4px 8px #ffffff;--cardhov:0 0 0 2px var(--ac),0 6px 18px #2d9bd844;
+ --hdrsh:0 3px 12px #6f879933;--hdry:-1px;--hdrh:3px;--hdrline:linear-gradient(90deg,#6fd0f5,#2d9bd8 50%,#6fd0f5);
+ --btn:linear-gradient(#ffffff,#e7eef4);--btnsh:inset 0 -2px 4px #ffffff,0 1px 3px #6f879955;
+ --btnon:linear-gradient(#8fdaf8,#2d9bd8);--btnonsh:inset 0 1px 0 #ffffffaa,0 0 12px #2d9bd866;--inpsh:inset 0 2px 4px #6f879933}
+[data-theme=wii] button,[data-theme=wii] input,[data-theme=wii] select,[data-theme=wii] textarea{border-radius:999px}
+[data-theme=wii] textarea{border-radius:14px}
+[data-theme=wii] input{padding-left:16px}
+[data-theme=wii] button.on,[data-theme=wii] button.pri{color:#fff;text-shadow:0 1px 1px #1d6f9b}
+[data-theme=wii] .shield::before{background:radial-gradient(#fff,#2d9bd8 60%);box-shadow:0 0 6px #2d9bd8}
+
+/* ---- NES CONSOLE: grey plastic, black and red stripe, hard pixel shadows ---- */
+[data-theme=nes]{--bg:#c9c8c2;--sf:#e2e0da;--sf2:#d2d0c9;--tx:#17171b;--mu:#58585e;--ac:#d3232b;--ac2:#17171b;--bd:#17171b;--r:2px;
+ --bgtex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Crect width='6' height='6' fill='none'/%3E%3Crect y='0' width='6' height='1' fill='%23000' fill-opacity='.07'/%3E%3Crect x='0' y='3' width='1' height='1' fill='%23fff' fill-opacity='.18'/%3E%3C/svg%3E"),linear-gradient(#d3d2cc,#bdbcb6);--bgsz:6px 6px,100% 100%;--bgatt:scroll,fixed;
+ --sftex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Crect width='6' height='6' fill='none'/%3E%3Crect y='0' width='6' height='1' fill='%23000' fill-opacity='.07'/%3E%3Crect x='0' y='3' width='1' height='1' fill='%23fff' fill-opacity='.18'/%3E%3C/svg%3E");--sfsz:6px 6px;
+ --pansh:4px 4px 0 #17171b;--cardhov:4px 4px 0 var(--ac);
+ --hdrsh:0 3px 0 #17171b66;--hdry:-1px;--hdrh:10px;--hdrline:linear-gradient(#d3232b 0 3px,#0000 3px 5px,#17171b 5px 8px,#0000 8px);
+ --btn:linear-gradient(#f0eee8,#cfcdc6);--btnsh:2px 2px 0 #17171b;--btnon:linear-gradient(#e8333b,#b8191f);--btnonsh:2px 2px 0 #17171b;--inpsh:inset 2px 2px 0 #17171b33}
+[data-theme=nes] body,[data-theme=nes] input,[data-theme=nes] button,[data-theme=nes] select,[data-theme=nes] textarea{font-family:ui-monospace,Menlo,Consolas,monospace}
+[data-theme=nes] button,[data-theme=nes] input,[data-theme=nes] select,[data-theme=nes] textarea,[data-theme=nes] .card,[data-theme=nes] aside,[data-theme=nes] #stage,[data-theme=nes] dialog{border-width:2px}
+[data-theme=nes] button.on,[data-theme=nes] button.pri{color:#fff}
+[data-theme=nes] button:active{transform:translate(2px,2px);box-shadow:none}
+[data-theme=nes] .shield::before{border-radius:0;background:var(--ac)}
+
+/* ---- GAME BOY: four-shade green LCD with a pixel grid ---- */
+[data-theme=gameboy]{--bg:#8bac0f;--sf:#9bbc0f;--sf2:#8bac0f;--tx:#0f380f;--mu:#27531f;--ac:#0f380f;--ac2:#306230;--bd:#0f380f;--r:0px;
+ --bgtex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='none'/%3E%3Crect width='4' height='1' fill='%230f380f' fill-opacity='.13'/%3E%3Crect width='1' height='4' fill='%230f380f' fill-opacity='.13'/%3E%3C/svg%3E"),radial-gradient(ellipse at 50% 40%,#a3c414,#7d9c0d 85%);--bgsz:4px 4px,100% 100%;--bgatt:scroll,fixed;
+ --sftex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='none'/%3E%3Crect width='4' height='1' fill='%230f380f' fill-opacity='.13'/%3E%3Crect width='1' height='4' fill='%230f380f' fill-opacity='.13'/%3E%3C/svg%3E");--sfsz:4px 4px;--pansh:3px 3px 0 #306230;--cardhov:3px 3px 0 #0f380f,0 0 0 2px #0f380f;
+ --hdrsh:0 3px 0 #30623088;--hdry:-1px;--hdrh:4px;--hdrline:repeating-linear-gradient(90deg,#0f380f 0 4px,#0000 4px 8px);
+ --btn:linear-gradient(#a8c817,#8bac0f);--btnsh:2px 2px 0 #0f380f;--btnon:linear-gradient(#0f380f,#0f380f);--btnonsh:2px 2px 0 #306230;--inpsh:inset 2px 2px 0 #30623055}
+[data-theme=gameboy] body,[data-theme=gameboy] input,[data-theme=gameboy] button,[data-theme=gameboy] select,[data-theme=gameboy] textarea{font-family:ui-monospace,Menlo,Consolas,monospace}
+[data-theme=gameboy] button.on,[data-theme=gameboy] button.pri{color:#9bbc0f}
+[data-theme=gameboy] .th img,[data-theme=gameboy] .li img,[data-theme=gameboy] #disc img{filter:grayscale(1) contrast(1.15) sepia(.9) hue-rotate(40deg) saturate(2.4) brightness(.92)}
+[data-theme=gameboy] .th span{background:#0f380f;color:#9bbc0f;border-radius:0}
+[data-theme=gameboy] .shield::before{border-radius:0;background:#0f380f}
+[data-theme=gameboy] button:active{transform:translate(2px,2px);box-shadow:none}
+
+/* ---- LUNA HILLS: bright sky, green hills, beige windows ---- */
+[data-theme=luna]{--bg:#d6e9fa;--sf:#f4f2e6;--sf2:#e3e0cc;--tx:#1b2433;--mu:#566277;--ac:#1f56c8;--ac2:#2f9a2a;--bd:#7f9db9;--r:6px;
+ --bgtex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 700' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='k' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235aa2ec'/%3E%3Cstop offset='.62' stop-color='%23cfe8fb'/%3E%3Cstop offset='1' stop-color='%23e8f4fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='h' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%236fc04a'/%3E%3Cstop offset='1' stop-color='%232f8a2a'/%3E%3C/linearGradient%3E%3ClinearGradient id='h2' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2358ad3c'/%3E%3Cstop offset='1' stop-color='%23256f22'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='700' fill='url(%23k)'/%3E%3Cellipse cx='260' cy='170' rx='120' ry='26' fill='%23fff' opacity='.7'/%3E%3Cellipse cx='330' cy='158' rx='90' ry='24' fill='%23fff' opacity='.7'/%3E%3Cellipse cx='900' cy='110' rx='140' ry='28' fill='%23fff' opacity='.6'/%3E%3Cellipse cx='980' cy='98' rx='80' ry='22' fill='%23fff' opacity='.6'/%3E%3Cpath d='M0 560 C 250 470 520 500 760 540 S 1100 520 1200 480 L1200 700 L0 700Z' fill='url(%23h2)'/%3E%3Cpath d='M0 620 C 200 560 450 590 700 620 S 1050 600 1200 570 L1200 700 L0 700Z' fill='url(%23h)'/%3E%3C/svg%3E");--bgsz:100% 100%;--bgatt:fixed;
+ --sftex:linear-gradient(#ffffff80,#0000 30%);--sfsz:100% 100%;
+ --pansh:inset 0 0 0 1px #ffffffaa,0 2px 8px #0a3a8044;--cardhov:0 0 0 2px var(--ac),0 5px 14px #0a3a8055;
+ --hdrsh:0 3px 10px #0a3a8044;--hdry:-1px;--hdrh:3px;--hdrline:linear-gradient(90deg,#2f9a2a,#78d24f 50%,#2f9a2a);
+ --btn:linear-gradient(#ffffff,#f1efe3 70%,#d8d4be);--btnsh:inset 0 -1px 0 #bdb9a0,0 1px 2px #0a3a8055;
+ --btnon:linear-gradient(#6aa3ff,#1f56c8);--btnonsh:inset 0 1px 0 #ffffffaa,0 0 8px #1f56c855;--inpsh:inset 1px 1px 2px #0a3a8033}
+[data-theme=luna] button.on,[data-theme=luna] button.pri{color:#fff;text-shadow:0 1px 1px #0b2f80}
+[data-theme=luna] .card,[data-theme=luna] aside,[data-theme=luna] #stage,[data-theme=luna] dialog{border-color:#2a5bd0}
+[data-theme=luna] h3,[data-theme=luna] .empty,[data-theme=luna] .spin,[data-theme=luna] .shield{text-shadow:0 1px 0 #ffffffaa}
+
+/* ---- AERO GLASS: aqua sky, bubbles, frosted panels ---- */
+[data-theme=aero]{--bg:#1d7aa8;--sf:#0f5f86;--sf2:#2a86b2;--tx:#ffffff;--mu:#cdeaf6;--ac:#7cf2b0;--ac2:#bdf0ff;--bd:#ffffff66;--r:10px;
+ --bgtex:radial-gradient(circle at 12% 22%,#ffffff55 0,#ffffff00 9%),radial-gradient(circle at 78% 18%,#ffffff44 0,#ffffff00 12%),radial-gradient(circle at 60% 72%,#b8ffe055 0,#ffffff00 14%),radial-gradient(circle at 30% 80%,#ffffff33 0,#ffffff00 8%),radial-gradient(ellipse 120% 70% at 50% 0,#6fd6ee,#2a8fc4 55%,#14587f);--bgsz:100% 100%;--bgatt:fixed;--glow:0 1px 3px #05405f99;
+ --pansh:inset 0 1px 0 #ffffff99,inset 0 0 0 1px #ffffff33,0 6px 20px #03304a66;--cardhov:inset 0 1px 0 #ffffffcc,0 0 0 2px var(--ac),0 8px 22px #03304a88;
+ --hdrsh:inset 0 -1px 0 #ffffff55,0 4px 16px #03304a66;
+ --btn:linear-gradient(#ffffff77,#ffffff22 49%,#0000001f 50%,#ffffff2e);--btnsh:inset 0 1px 0 #ffffffbb,0 1px 3px #03304a88;--btnts:0 1px 2px #05405f;
+ --btnon:linear-gradient(#d4ffe6,#7cf2b0 49%,#3cc985 50%,#7cf2b0);--btnonsh:inset 0 1px 0 #fff,0 0 14px #7cf2b0aa;--inpsh:inset 0 2px 5px #03304a66}
+[data-theme=aero] .card,[data-theme=aero] aside,[data-theme=aero] #stage,[data-theme=aero] .cm,[data-theme=aero] #jk_out,[data-theme=aero] .jk_cloak,[data-theme=aero] dialog{background-color:#0f5f86a0;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);background-image:linear-gradient(#ffffff40,#ffffff0a 45%,#0000001a)}
+[data-theme=aero] header{background-color:#0f5f86b0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+[data-theme=aero] button.on,[data-theme=aero] button.pri{color:#06402a;text-shadow:0 1px 0 #ffffff99}
+[data-theme=aero] input,[data-theme=aero] select,[data-theme=aero] textarea{background-color:#06364f88}
+
+/* ---- BLUE TOWERS: dark navy void, glowing columns (console boot screen) ---- */
+[data-theme=towers]{--bg:#030617;--sf:#0a1233;--sf2:#121d4d;--tx:#dbe6ff;--mu:#8497d0;--ac:#5aa0ff;--ac2:#b4ccff;--bd:#27419a;--r:4px;
+ --bgtex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='520'%3E%3Cdefs%3E%3ClinearGradient id='t' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237fb0ff' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%232a52d6' stop-opacity='.04'/%3E%3C/linearGradient%3E%3C/defs%3E %3Cg fill='url(%23t)'%3E%3Crect x='20' y='260' width='34' height='260' rx='3'/%3E%3Crect x='70' y='140' width='26' height='380' rx='3'/%3E%3Crect x='112' y='330' width='40' height='190' rx='3'/%3E%3Crect x='176' y='60' width='30' height='460' rx='3'/%3E%3Crect x='226' y='220' width='36' height='300' rx='3'/%3E%3Crect x='290' y='300' width='24' height='220' rx='3'/%3E%3Crect x='330' y='100' width='38' height='420' rx='3'/%3E%3Crect x='392' y='250' width='28' height='270' rx='3'/%3E%3Crect x='440' y='30' width='32' height='490' rx='3'/%3E%3Crect x='496' y='190' width='40' height='330' rx='3'/%3E%3Crect x='556' y='320' width='26' height='200' rx='3'/%3E%3Crect x='598' y='120' width='28' height='400' rx='3'/%3E%3C/g%3E %3Cg fill='%23cfe0ff' fill-opacity='.8'%3E%3Ccircle cx='90' cy='90' r='1.5'/%3E%3Ccircle cx='260' cy='40' r='1.2'/%3E%3Ccircle cx='410' cy='160' r='1.6'/%3E%3Ccircle cx='520' cy='80' r='1.2'/%3E%3Ccircle cx='150' cy='230' r='1.2'/%3E%3Ccircle cx='600' cy='250' r='1.4'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(ellipse 80% 50% at 50% 100%,#1b3fb0aa,#0000 70%),linear-gradient(#02040f,#060d2c);--bgsz:640px 520px,100% 100%,100% 100%;--bgpos:0 100%,0 0,0 0;--bgatt:scroll,fixed,fixed;
+ --pansh:inset 0 1px 0 #7fb0ff33,0 0 0 1px #0a1233,0 0 18px #2a52d633;--cardhov:inset 0 1px 0 #7fb0ff55,0 0 0 1px var(--ac),0 0 22px #5aa0ff66;
+ --hdrsh:0 4px 20px #2a52d644;--hdry:-1px;--hdrh:2px;--hdrline:linear-gradient(90deg,#0000,#5aa0ff,#0000);
+ --btn:linear-gradient(#27419a88,#0a123388);--btnsh:inset 0 1px 0 #7fb0ff44;--btnon:linear-gradient(#8fbcff,#3a74e6);--btnonsh:0 0 16px #5aa0ffaa,inset 0 1px 0 #ffffffaa;--glow:0 0 10px #5aa0ff66;--inpsh:inset 0 2px 5px #000a}
+[data-theme=towers] .card,[data-theme=towers] aside,[data-theme=towers] #stage,[data-theme=towers] .cm,[data-theme=towers] #jk_out,[data-theme=towers] .jk_cloak,[data-theme=towers] dialog{background-color:#0a1233d8}
+[data-theme=towers] header{background-color:#030617e6}
+[data-theme=towers] button.on,[data-theme=towers] button.pri{color:#03123a}
+
+/* ---- DREAMCAST SWIRL: clean white, orange spiral ---- */
+[data-theme=swirl]{--bg:#f6f5f2;--sf:#ffffff;--sf2:#efede8;--tx:#1d1d20;--mu:#767680;--ac:#f26a1f;--ac2:#1d1d20;--bd:#dedbd3;--r:12px;
+ --bgtex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-200 -200 400 400'%3E%3Cg fill='none' stroke='%23f26a1f' stroke-linecap='round'%3E%3Cpath d='M0 0 C 0 -14 18 -14 22 0 S 8 34 -20 28 S -52 -10 -26 -44 S 44 -62 74 -26 S 96 54 40 82 S -78 74 -102 14 S -84 -96 -22 -122 S 108 -112 140 -40' stroke-width='20' opacity='.16'/%3E%3Cpath d='M0 0 C 0 -14 18 -14 22 0 S 8 34 -20 28 S -52 -10 -26 -44 S 44 -62 74 -26 S 96 54 40 82 S -78 74 -102 14 S -84 -96 -22 -122 S 108 -112 140 -40' stroke-width='6' opacity='.55'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(#ffffff,#f1efea);--bgsz:min(95vh,780px) min(95vh,780px),100% 100%;--bgpos:calc(100% + 140px) -120px,0 0;--bgatt:fixed,fixed;
+ --sftex:linear-gradient(#ffffff,#fbfaf8);--sfsz:100% 100%;--pansh:0 1px 0 #ffffff,0 2px 10px #00000014;--cardhov:0 0 0 2px var(--ac),0 6px 18px #f26a1f33;
+ --hdrsh:0 2px 10px #0000000f;--hdry:-1px;--hdrh:3px;--hdrline:linear-gradient(90deg,#f26a1f,#ffb27a 40%,#0000);
+ --btn:linear-gradient(#ffffff,#f1efea);--btnsh:0 1px 2px #00000022;--btnon:linear-gradient(#ff8a47,#f26a1f);--btnonsh:0 0 12px #f26a1f55,inset 0 1px 0 #ffffff88;--inpsh:inset 0 1px 3px #0000001a}
+[data-theme=swirl] button,[data-theme=swirl] input,[data-theme=swirl] select,[data-theme=swirl] textarea{border-radius:999px}
+[data-theme=swirl] textarea{border-radius:12px}
+[data-theme=swirl] input{padding-left:16px}
+[data-theme=swirl] button.on,[data-theme=swirl] button.pri{color:#fff}
+
+/* ---- C64 BLUE: light-blue text on the classic blue screen ---- */
+[data-theme=c64]{--bg:#3b3bc2;--sf:#2c2ca0;--sf2:#4747d4;--tx:#b0b0ff;--mu:#8888f0;--ac:#ffffff;--ac2:#ffe65a;--bd:#a0a0ff;--r:0px;
+ --bgtex:repeating-linear-gradient(#0000 0 2px,#00000022 2px 3px),radial-gradient(ellipse at center,#4444d0,#3030a8 90%);--bgsz:100% 3px,100% 100%;--bgatt:scroll,fixed;
+ --pansh:0 0 0 3px #3b3bc2,0 0 0 4px #a0a0ff55;--cardhov:0 0 0 2px #fff;--hdrsh:none;--hdry:-1px;--hdrh:8px;--hdrline:repeating-linear-gradient(90deg,#a0a0ff 0 8px,#3b3bc2 8px 16px);
+ --btn:none;--btnsh:none;--btnon:none;--btnonsh:none;--inpsh:none;--glow:0 0 6px #b0b0ff55}
+[data-theme=c64] body,[data-theme=c64] input,[data-theme=c64] button,[data-theme=c64] select,[data-theme=c64] textarea{font-family:ui-monospace,Menlo,Consolas,monospace}
+[data-theme=c64] button.on,[data-theme=c64] button.pri{background:#b0b0ff;color:#2c2ca0}
+[data-theme=c64] .shield::before{border-radius:0;background:#ffe65a}
+[data-theme=c64] input:focus{caret-color:#fff}
+
+/* ---- PLATINUM: pinstriped grey, beveled controls ---- */
+[data-theme=platinum]{--bg:#d9d9d9;--sf:#efefef;--sf2:#dcdcdc;--tx:#111111;--mu:#555555;--ac:#5757a6;--ac2:#b8590a;--bd:#7a7a7a;--r:3px;
+ --bgtex:repeating-linear-gradient(0deg,#ffffff 0 1px,#d4d4d4 1px 2px);--bgsz:100% 2px;--bgatt:scroll;
+ --pansh:inset 1px 1px 0 #ffffff,inset -1px -1px 0 #9a9a9a,1px 1px 0 #000000aa;--cardhov:inset 1px 1px 0 #fff,inset -1px -1px 0 #9a9a9a,0 0 0 2px var(--ac);
+ --hdrsh:0 1px 0 #000,0 2px 0 #fff;--hdry:-1px;--hdrh:0;
+ --btn:linear-gradient(#ffffff,#d4d4d4);--btnsh:inset 1px 1px 0 #fff,inset -1px -1px 0 #999,1px 1px 0 #000;--btnon:linear-gradient(#c4c4f2,#8686cc);--btnonsh:inset 1px 1px 0 #ffffffaa,inset -1px -1px 0 #55559a,1px 1px 0 #000;--inpsh:inset 1px 1px 0 #888,inset -1px -1px 0 #fff}
+[data-theme=platinum] button{border-color:#000;border-radius:6px}
+[data-theme=platinum] button.on,[data-theme=platinum] button.pri{color:#0b0b2b}
+[data-theme=platinum] .card,[data-theme=platinum] aside,[data-theme=platinum] #stage,[data-theme=platinum] dialog{border-color:#000}
+[data-theme=platinum] button:active{box-shadow:inset 1px 1px 2px #000a}
+
+/* ---- ARCADE CARPET: neon confetti on deep purple ---- */
+[data-theme=arcade]{--bg:#1c0c42;--sf:#150a33;--sf2:#26125a;--tx:#ffffff;--mu:#bfa9ee;--ac:#00f0ff;--ac2:#ff2fd0;--bd:#5a2ea8;--r:8px;
+ --bgtex:linear-gradient(#1c0c42a8,#1c0c42a8),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Crect width='260' height='260' fill='%231c0c42'/%3E %3Cg fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M20 40 q14 -18 28 0 t28 0' stroke='%2300f0ff'/%3E%3Cpath d='M150 200 q14 -18 28 0 t28 0' stroke='%23ff2fd0'/%3E%3Cpath d='M190 60 q12 -16 24 0 t24 0' stroke='%23ffe14a'/%3E%3C/g%3E %3Cg stroke-width='4' fill='none'%3E%3Ccircle cx='110' cy='90' r='12' stroke='%23ff2fd0'/%3E%3Ccircle cx='40' cy='190' r='10' stroke='%23ffe14a'/%3E%3Ccircle cx='222' cy='140' r='9' stroke='%2300f0ff'/%3E%3C/g%3E %3Cg%3E%3Cpolygon points='90,200 112,200 101,222' fill='%23ffe14a'/%3E%3Cpolygon points='210,20 226,46 194,46' fill='%2300f0ff'/%3E%3Cpolygon points='20,110 44,118 26,134' fill='%23ff2fd0'/%3E%3Crect x='130' y='20' width='18' height='18' fill='%232fff9a' transform='rotate(20 139 29)'/%3E%3Crect x='60' y='140' width='14' height='14' fill='%2300f0ff' transform='rotate(-15 67 147)'/%3E%3Crect x='170' y='120' width='12' height='12' fill='%23ffe14a' transform='rotate(35 176 126)'/%3E%3C/g%3E%3C/svg%3E");--bgsz:100% 100%,260px 260px;--bgatt:fixed,fixed;
+ --pansh:0 0 0 1px #0b0620,0 0 14px #ff2fd033,inset 0 0 0 1px #ffffff0d;--cardhov:0 0 0 2px var(--ac),0 0 22px #00f0ff77;
+ --hdrsh:0 4px 18px #000a;--hdry:-1px;--hdrh:3px;--hdrline:linear-gradient(90deg,#ff2fd0,#00f0ff,#ffe14a,#2fff9a,#ff2fd0);
+ --btn:linear-gradient(#3a1a80,#26125a);--btnsh:inset 0 1px 0 #ffffff22,0 0 0 1px #0b0620;--btnon:linear-gradient(#6af6ff,#00c4d4);--btnonsh:0 0 16px #00f0ffaa,inset 0 1px 0 #ffffffaa;--glow:0 0 8px #ff2fd066;--inpsh:inset 0 2px 5px #000a}
+[data-theme=arcade] .card,[data-theme=arcade] aside,[data-theme=arcade] #stage,[data-theme=arcade] .cm,[data-theme=arcade] #jk_out,[data-theme=arcade] .jk_cloak,[data-theme=arcade] dialog{background-color:#150a33ee}
+[data-theme=arcade] header{background-color:#150a33f2}
+[data-theme=arcade] button.on,[data-theme=arcade] button.pri{color:#07123a}
+
+[data-theme=wii] header{background-image:linear-gradient(#ffffff,#eef3f7)}
+[data-theme=swirl] header{background-image:linear-gradient(#ffffff,#f7f6f3)}
+[data-theme=towers] header{background-image:linear-gradient(#030617f2,#060d2cf2)}
+[data-theme=arcade] header{background-image:linear-gradient(#150a33f5,#150a33f5)}
 </style>
 </head>
 <body>
@@ -408,7 +530,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
 <dialog id="dlg">
   <h2 style="margin-top:0;font-family:'Bricolage Grotesque',system-ui">Settings</h2>
   <label>Theme</label>
-  <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option></select>
+  <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option><option value="wii">Wii Channels</option><option value="nes">NES Console</option><option value="gameboy">Game Boy</option><option value="luna">Luna Hills</option><option value="aero">Aero Glass</option><option value="towers">Blue Towers</option><option value="swirl">Dreamcast Swirl</option><option value="c64">C64 Blue</option><option value="platinum">Platinum</option><option value="arcade">Arcade Carpet</option></select>
   <div class="row" style="margin-top:8px"><button type="button" id="s_fs">Fullscreen</button></div><small id="s_fsmsg"></small>
   <label>Reliability</label>
   <small id="r_status">Checking the built-in server…</small>
@@ -1718,9 +1840,9 @@ $('#diagtools').style.display='flex';
 
 
 /* ---------- themes, shortcuts and quality-of-life ---------- */
-const THEMES=['dark','dark-depth','light','light-depth','midnight','paper','sakura','terminal','dusk','cruiser','synthwave','ocean','nord','forest','amber','crimson','oled','leather','woody'];
+const THEMES=['dark','dark-depth','light','light-depth','midnight','paper','sakura','terminal','dusk','cruiser','synthwave','ocean','nord','forest','amber','crimson','oled','leather','woody','wii','nes','gameboy','luna','aero','towers','swirl','c64','platinum','arcade'];
 function cycleTheme(){const i=THEMES.indexOf(S.theme);S.theme=THEMES[(i+1)%THEMES.length];saveS();applyTheme();$('#s_theme').value=S.theme;
-  const n=S.theme.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');$('#btheme').title='Theme: '+n+' (T to switch)';$('#shield').textContent='theme: '+n;setTimeout(applyTheme,1500)}
+  const n=({wii:'Wii Channels',nes:'NES Console',gameboy:'Game Boy',luna:'Luna Hills',aero:'Aero Glass',towers:'Blue Towers',swirl:'Dreamcast Swirl',c64:'C64 Blue',platinum:'Platinum',arcade:'Arcade Carpet'})[S.theme]||S.theme.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');$('#btheme').title='Theme: '+n+' (T to switch)';$('#shield').textContent='theme: '+n;setTimeout(applyTheme,1500)}
 $('#btheme').onclick=cycleTheme;
 
 // resume where you left off
