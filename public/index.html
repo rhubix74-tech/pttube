@@ -116,7 +116,11 @@ dialog .chk input{width:auto}
 textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
 #feedwrap{margin:0 0 22px}#feedwrap.hide{display:none}
 #feedwrap h3{display:flex;align-items:center;gap:10px}#feedwrap h3 button{padding:2px 9px;font-size:12px;font-weight:400}
-#feed{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,230px);gap:14px;overflow-x:auto;padding-bottom:8px}
+#feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.tchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;min-height:30px}
+.tchip{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;border:1px solid var(--bd);border-radius:999px;background:var(--sf2)}
+.tchip.pin{border-color:var(--ac)}.tchip button{padding:0 7px;border-radius:999px;font-size:12px;line-height:20px}
+#tadd{display:flex;gap:8px}#tadd input{flex:1}
 #diagreport{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .spin{text-align:center;padding:30px;color:var(--mu)}
 #cmt{margin:0 0 22px}#cmt.hide{display:none}#cmt h3 small{font-weight:400;color:var(--mu)}#cmts{color:var(--mu);font-size:13px;padding:4px 0}
@@ -355,7 +359,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
       <div id="msg"></div>
     </div>
     <div id="cmt" class="hide"><h3>Comments <small id="cmtn"></small></h3><div id="cmts"></div><div id="cmtl"></div><button id="cmtm" type="button" style="display:none">Load more</button><small class="cmro">View only</small></div>
-    <div id="feedwrap" class="hide"><h3><span id="ft">Up next</span><button id="bfeedref" type="button" title="Fetch fresh suggestions">Refresh</button></h3><div id="feed"></div></div>
+    <div id="feedwrap" class="hide"><h3><span id="ft">Up next</span><button id="bfeedref" type="button" title="Fetch fresh suggestions">Refresh</button><button id="btopics" type="button" title="Add or remove the topics PTTube leans toward">Topics</button></h3><div id="feed"></div></div>
     <div id="diagtools" style="padding:14px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
       <button id="bdiag" type="button">Run browser diagnostics</button>
       <button id="bbuiltinhealth" type="button">Test built-in server stability</button>
@@ -406,6 +410,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <label>Access token</label><input id="s_token" type="password" placeholder="the TOKEN secret you set on the Worker">
   <small>Get MP3 saves audio as .m4a, because a Worker cannot run ffmpeg to convert to true MP3.</small>
   <label class="chk"><input type="checkbox" id="s_fb"> Also try public Piped/Invidious servers if the built-in one fails</label>
+  <label class="chk"><input type="checkbox" id="s_shview"> Open Shorts in the scrolling Shorts view (instead of the normal player)</label>
   <label class="chk"><input type="checkbox" id="s_pot"> Use browser attestation (PO token) as a last resort</label>
   <label class="chk"><input type="checkbox" id="s_builtin"> Use the built-in server (your Cloudflare Worker)</label>
   <small>Turn this off to send nothing to your Worker: search, channels and playback then use only the public Piped/Invidious servers, so keep the fallback option above on. Downloads, public-server relay and attestation need the Worker and are unavailable while this is off.</small>
@@ -419,7 +424,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
 
   <div class="row" style="margin-top:18px">
     <button class="pri" id="s_save">Save</button><button id="s_close">Cancel</button>
-    <button id="s_resetint" type="button" title="Forget what Shorts learned about your interests">Reset Shorts interests</button>
+    <button id="s_topics" type="button" title="Add or remove topics">Edit topics</button><button id="s_resetint" type="button" title="Forget what Shorts learned about your interests">Reset Shorts interests</button>
     <button id="s_wipe" style="margin-left:auto">Erase all PTTube data</button>
   </div>
   <div class="blankbox">
@@ -429,6 +434,12 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
 </dialog>
 
 <div id="shorts" role="dialog" aria-label="Shorts"><button id="sh_close" title="Close (Esc)">✕</button><div id="sh_hint">↑ ↓ or swipe · Space pause · M sound · L save · X not interested · Esc close</div><div id="sh_nav"><button id="sh_up" title="Previous">▲</button><button id="sh_down" title="Next">▼</button></div><div id="sh_list"></div></div>
+<dialog id="tdlg"><h3 style="margin:0 0 6px">Topics</h3>
+  <small>These steer Shorts and For you. Pinned topics (outlined) always stay in rotation. ✕ removes a topic and stops it being learned again until you add it back.</small>
+  <div id="tchips" class="tchips"></div>
+  <div id="tadd"><input id="tnew" placeholder="Add a topic, game, show or @channel (e.g. retro gaming)" autocomplete="off"><button id="tnewgo" type="button" class="pri">Add</button></div>
+  <div class="row" style="margin-top:14px"><button id="tclose" type="button">Done</button></div>
+</dialog>
 <div id="fakecrash"></div>
 <dialog id="khelp"><h3 style="margin:0 0 10px">Keyboard shortcuts</h3><table>
 <tr><td><kbd>Space</kbd> / <kbd>K</kbd></td><td>Play / pause</td></tr>
@@ -1036,7 +1047,7 @@ let feedItems=[], feedFor=null;
 const slim=i=>({id:i.id,title:i.title,author:i.author,dur:i.dur});
 const cleanRel=(arr,skip)=>{const seen=new Set(skip),out=[];(arr||[]).forEach(i=>{if(i&&VID.test(i.id||'')&&i.title&&!seen.has(i.id)){seen.add(i.id);out.push(slim(i))}});return out};
 function renderFeed(items,title){
-  const vis=items.filter(i=>!blocked(i)).slice(0,24);feedItems=vis;
+  const vis=items.filter(i=>!blocked(i)).slice(0,48);feedItems=vis;
   $('#feedwrap').classList.toggle('hide',!vis.length);
   if(!vis.length){$('#feed').innerHTML='';return}
   $('#ft').textContent=title;
@@ -1047,15 +1058,27 @@ function renderFeed(items,title){
 // Mix the suggestions from your recent videos (newest first, round-robin), hiding anything already watched or queued.
 function forYou(){
   const skip=new Set([...D.history.map(h=>h.id),...D.queue.map(q=>q.id)]);
-  const lists=loadPool().map(e=>(e.items||[]).filter(i=>!skip.has(i.id)));
+  const lists=[...loadPool().map(e=>(e.items||[]).filter(i=>!skip.has(i.id))),...TF.lists.map(l=>l.filter(i=>!skip.has(i.id)))];
   const out=[],seen=new Set();
-  for(let n=0;out.length<24&&lists.some(l=>n<l.length);n++)lists.forEach(l=>{const i=l[n];if(i&&!seen.has(i.id)){seen.add(i.id);out.push(i)}});
+  for(let n=0;out.length<48&&lists.some(l=>n<l.length);n++)lists.forEach(l=>{const i=l[n];if(i&&!seen.has(i.id)){seen.add(i.id);out.push(i)}});
   return out;
 }
+// videos for the topics you pinned (a few at a time, refreshed every 20 minutes or when topics change)
+let TF={t:0,lists:[],busy:false};
+const tfInvalidate=()=>{TF.t=0};
+async function tfLoad(){
+  if(TF.busy||!PIN.size||Date.now()-TF.t<20*60*1000)return;TF.busy=true;
+  try{
+    const pins=[...PIN].sort(()=>Math.random()-.5).slice(0,3);
+    const res=await Promise.allSettled(pins.map(q=>search(q[0]==='@'?q.slice(1):q)));
+    TF.lists=res.map(r=>r.status==='fulfilled'?(r.value||[]).filter(i=>i&&(i.t||'v')==='v'&&!i.short&&VID.test(i.id||'')&&(+i.dur||0)>60).map(slim).slice(0,16):[]).filter(l=>l.length);
+    TF.t=Date.now();if(!cur)renderFeed(forYou(),'For you');
+  }catch(e){}finally{TF.busy=false}
+}
 function showForYou(){
-  feedFor=null;const f=forYou();
+  feedFor=null;tfLoad();const f=forYou();
   renderFeed(f,'For you');
-  if(!f.length&&D.history[0]&&!showForYou.busy){showForYou.busy=true;loadFeed(D.history[0],null,true).finally(()=>showForYou.busy=false)}
+  if(!f.length&&D.history[0]&&!showForYou.busy&&!PIN.size){showForYou.busy=true;loadFeed(D.history[0],null,true).finally(()=>showForYou.busy=false)}
 }
 async function loadFeed(item,pre,quiet){
   let rel=Array.isArray(pre)?pre:[];
@@ -1132,7 +1155,10 @@ function playErrorMessage(e) {
   if (e && e.name === 'AbortError') return 'Playback was interrupted before the stream started.';
   return 'The browser could not start playback: ' + conciseError(e);
 }
+const isShortItem=i=>!!i&&(!!i.short||((+i.dur||0)>0&&(+i.dur||0)<=60));
 async function play(item,fromList,isDefault){
+  if(item&&item._full){item={...item};delete item._full}
+  else if(!isDefault&&S.shortsView!==false&&isShortItem(item)&&VID.test(item.id||'')&&!blocked(item)&&!(S.edu.on&&S.edu.shorts)){openShorts(item);return}
   const pre=blocked(item);if(pre&&item.title){msg('Blocked: '+pre);$('#stage').classList.remove('hide');return}
   cur=item;msg('');$('#stage').classList.remove('hide');
   $('#t').textContent=item.title||'Loading…';setBy(item);
@@ -1503,7 +1529,7 @@ function openSet(){
   $('#s_theme').value=S.theme;const e=S.edu;
   $('#e_on').checked=e.on;$('#e_shorts').checked=e.shorts;$('#e_only').checked=e.only;
   $('#e_block').value=e.block;$('#e_allow').value=e.allow;$('#e_max').value=e.max;$('#e_pin').value=e.pin;
-  $('#s_piped').value=S.piped.join('\n');$('#s_inv').value=S.inv.join('\n');$('#s_custom').value=S.custom;$('#s_server').value=S.server;$('#s_token').value=S.token;$('#s_fb').checked=S.fallback;$('#s_pot').checked=S.pot!==false;$('#s_builtin').checked=S.builtin!==false;$('#s_compat').checked=!!S.compat;lockCompat();$('#s_blankmsg').textContent='';
+  $('#s_piped').value=S.piped.join('\n');$('#s_inv').value=S.inv.join('\n');$('#s_custom').value=S.custom;$('#s_server').value=S.server;$('#s_token').value=S.token;$('#s_fb').checked=S.fallback;$('#s_pot').checked=S.pot!==false;$('#s_shview').checked=S.shortsView!==false;$('#s_builtin').checked=S.builtin!==false;$('#s_compat').checked=!!S.compat;lockCompat();$('#s_blankmsg').textContent='';
   $('#dlg').showModal();
 }
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -1522,7 +1548,7 @@ $('#s_save').onclick=()=>{
   S.theme=$('#s_theme').value;
   S.edu={on:$('#e_on').checked,shorts:$('#e_shorts').checked,only:$('#e_only').checked,block:$('#e_block').value,allow:$('#e_allow').value,max:+$('#e_max').value||0,pin:$('#e_pin').value};
   const L=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
-  S.piped=L('#s_piped');S.inv=L('#s_inv');S.custom=$('#s_custom').value.trim();S.server=$('#s_server').value.trim();S.token=$('#s_token').value;S.fallback=$('#s_fb').checked;S.pot=$('#s_pot').checked;S.builtin=$('#s_builtin').checked;
+  S.piped=L('#s_piped');S.inv=L('#s_inv');S.custom=$('#s_custom').value.trim();S.server=$('#s_server').value.trim();S.token=$('#s_token').value;S.fallback=$('#s_fb').checked;S.pot=$('#s_pot').checked;S.shortsView=$('#s_shview').checked;S.builtin=$('#s_builtin').checked;
   if(!S.builtin&&!S.fallback)S.fallback=true;
   const wantC=$('#s_compat').checked;
   if(wantC&&!S.compat){S.compatPrev=before0}
@@ -1644,12 +1670,14 @@ const sh={items:[],seen:new Set(),active:-1,loading:false,muted:false,autoMuted:
 /* ---------- adaptive Shorts: learns interests from what you watch, skip and save (kept in this browser) ---------- */
 const STOP=new Set('the a an and or of to in on for with is it this that you your my me i we at by from how what why when who are was be as not but all new best funny shorts short video videos official full part vs can do does so if no yes just get got out up one more most very will would our they them their its into than then there these those been have has had about over after before episode episodes ep trailer live stream streaming compilation highlights kids edition season hour hours minutes min'.split(' '));
 let INT={};try{INT=JSON.parse(localStorage.getItem('pt_int')||'{}')||{}}catch(e){}
-const saveInt=()=>{try{const e=Object.entries(INT).filter(([,v])=>Math.abs(v)>=.2).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,200);INT=Object.fromEntries(e);localStorage.setItem('pt_int',JSON.stringify(INT))}catch(e){}};
+let PIN=new Set(),TOFF=new Set();try{PIN=new Set(JSON.parse(localStorage.getItem('pt_pin')||'[]'));TOFF=new Set(JSON.parse(localStorage.getItem('pt_toff')||'[]'))}catch(e){}
+const saveTopicSets=()=>{try{localStorage.setItem('pt_pin',JSON.stringify([...PIN]));localStorage.setItem('pt_toff',JSON.stringify([...TOFF]))}catch(e){}};
+const saveInt=()=>{try{PIN.forEach(k=>{if((INT[k]||0)<8)INT[k]=8});TOFF.forEach(k=>{delete INT[k]});const e=Object.entries(INT).filter(([,v])=>Math.abs(v)>=.2).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,200);INT=Object.fromEntries(e);localStorage.setItem('pt_int',JSON.stringify(INT))}catch(e){}};
 const itemTerms=it=>{const t=new Set();
   String(it.title||'').toLowerCase().replace(/#([\w]+)/g,(m,x)=>{if(!STOP.has(x))t.add(x);return' '}).replace(/[^a-z0-9À-￿ ]+/g,' ').split(/\s+/).forEach(w=>{if(w.length>2&&!STOP.has(w)&&!/^\d+$/.test(w))t.add(w)});
   if(it.author)t.add('@'+String(it.author).toLowerCase());
   return[...t].slice(0,12)};
-function intBump(it,d){if(!it||!d)return;for(const k in INT)INT[k]*=.995;itemTerms(it).forEach(t=>{INT[t]=Math.max(-12,Math.min(12,(INT[t]||0)+(t[0]==='@'?d*1.5:d)))});saveInt()}
+function intBump(it,d){if(!it||!d)return;for(const k in INT)INT[k]*=.995;itemTerms(it).forEach(t=>{if(TOFF.has(t))return;INT[t]=Math.max(-12,Math.min(12,(INT[t]||0)+(t[0]==='@'?d*1.5:d)))});saveInt()}
 function intSeed(){if(Object.keys(INT).length)return;D.favs.slice(0,40).forEach(f=>intBump(f,1.5));D.history.slice(0,40).forEach(f=>intBump(f,.6))}
 const intScore=it=>itemTerms(it).reduce((a,t)=>a+(INT[t]||0),0);
 /* topic map: keywords that signal interest, searches to run, and neighbouring topics to explore */
@@ -1715,6 +1743,37 @@ function intPlan(n){
   }
   return plan;
 }
+
+/* ---------- manual topics: add (pin) / remove ---------- */
+const topicKeys=t=>[t.n,...t.k];
+function topicList(){
+  const out=[],covered=new Set();
+  TOPICS.forEach(t=>{topicKeys(t).forEach(w=>covered.add(w));const a=topicAff(t);if((a>=.8&&topicNeg(t)>-6&&!TOFF.has(t.n))||PIN.has(t.n))out.push({label:t.n,key:t.n,topic:t,a:PIN.has(t.n)?99:a,pin:PIN.has(t.n)})});
+  Object.entries(INT).forEach(([w,v])=>{if(out.some(o=>o.key===w))return;if(covered.has(w.replace(/^@/,''))&&!PIN.has(w))return;if((v>=1.5||PIN.has(w))&&!TOFF.has(w))out.push({label:w,key:w,a:PIN.has(w)?99:v,pin:PIN.has(w)})});
+  PIN.forEach(w=>{if(!out.some(o=>o.key===w)&&!TOPIC_BY[w])out.push({label:w,key:w,a:99,pin:true})});
+  return out.sort((a,b)=>b.a-a.a).slice(0,60);
+}
+function drawTopics(){
+  const L=topicList();
+  $('#tchips').innerHTML=L.length?L.map(o=>`<span class="tchip ${o.pin?'pin':''}" title="${o.pin?'Pinned':'Learned from what you watch'}">${esc(o.label)}<button type="button" data-k="${esc(o.key)}" title="Remove">✕</button></span>`).join(''):'<small>Nothing learned yet. Add a topic below, or just watch and save things.</small>';
+}
+function addTopic(raw){
+  const w=String(raw||'').trim().toLowerCase().replace(/\s+/g,' ').slice(0,40);if(w.length<2)return false;
+  const t=TOPIC_BY[w];
+  if(t){topicKeys(t).forEach(k=>TOFF.delete(k));PIN.add(t.n);INT[t.n]=Math.max(INT[t.n]||0,10)}
+  else{TOFF.delete(w);PIN.add(w);INT[w]=Math.max(INT[w]||0,10)}
+  saveTopicSets();saveInt();tfInvalidate();drawTopics();return true;
+}
+function removeTopic(key){
+  const t=TOPIC_BY[key];
+  (t?topicKeys(t):[key]).forEach(k=>{PIN.delete(k);TOFF.add(k);delete INT[k]});
+  saveTopicSets();saveInt();tfInvalidate();drawTopics();
+}
+function openTopics(){drawTopics();$('#tnew').value='';$('#tdlg').showModal()}
+$('#btopics').onclick=openTopics;$('#s_topics').onclick=openTopics;$('#tclose').onclick=()=>{$('#tdlg').close();if(!cur)showForYou()};
+$('#tchips').addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)removeTopic(k)});
+$('#tnewgo').onclick=()=>{if(addTopic($('#tnew').value))$('#tnew').value=''};
+$('#tnew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#tnewgo').click()}});
 
 /* learn from long videos too: starting one, watching most of it, searching and queueing all count */
 (function(){try{if(localStorage.getItem('pt_intv')!=='2'){D.favs.slice(0,60).forEach(f=>intBump(f,1.5));D.history.slice(0,60).forEach(f=>intBump(f,.8));localStorage.setItem('pt_intv','2')}}catch(e){}})();
@@ -1842,22 +1901,28 @@ function shSave(el){
   k>=0?D.favs.splice(k,1):D.favs.push({id:it.id,title:it.title,author:it.author,dur:it.dur,thumb:it.thumb});
   saveD();renderList();const b=el.querySelector('[data-a=save]'),on=isSaved(it.id);intBump(it,on?4:-2);b.classList.toggle('on',on);b.textContent=on?'♥':'♡';
 }
-function openShorts(){
+function openShorts(start){
   if(S.edu.on&&S.edu.shorts){alert('Shorts are blocked by the classroom filter.');return}
   if(!sh.io)sh.io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>=.6)shActivate(+e.target.dataset.i)})},{root:shL(),threshold:[.6]});
   v.pause();$('#shorts').classList.add('open');document.body.style.overflow='hidden';
-  if(!sh.items.length){shL().innerHTML='<div class="sh_msg">Loading Shorts…</div>';shMore()}
+  if(start){
+    // a short was picked somewhere else: start the scrolling view with it, then continue with the usual batches
+    shL().innerHTML='';sh.items=[];sh.active=-1;sh.seen.add(start.id);
+    shAdd([{id:start.id,title:start.title||'',author:start.author||'',dur:+start.dur||0,thumb:thumb(start.id),tag:'',topic:''}]);
+    shActivate(0);
+  }
+  else if(!sh.items.length){shL().innerHTML='<div class="sh_msg">Loading Shorts…</div>';shMore()}
   else{const a=Math.max(0,sh.active);sh.active=-1;const el=shL().children[a];if(el)el.scrollIntoView();shActivate(a)}
 }
 function closeShorts(){{const a=shL().children[sh.active];if(a&&a.classList&&a.classList.contains('sh')&&!a._rec){shRecord(a);a._rec=false;a._t0=0}}$('#shorts').classList.remove('open');document.body.style.overflow='';shL().querySelectorAll('video').forEach(x=>x.pause())}
-$('#bshorts').onclick=openShorts;$('#sh_close').onclick=closeShorts;
+$('#bshorts').onclick=()=>openShorts();$('#sh_close').onclick=closeShorts;
 $('#sh_up').onclick=()=>shGo(-1);$('#sh_down').onclick=()=>shGo(1);
 shL().addEventListener('click',e=>{
   const el=e.target.closest('.sh');if(!el)return;const a=e.target.closest('button')?.dataset.a;
   if(a==='save')shSave(el);
   else if(a==='snd'){sh.autoMuted=false;sh.muted=!sh.muted;shSnd();const vd=el.querySelector('video');if(!sh.muted&&vd.paused&&+el.dataset.i===sh.active)vd.play().catch(()=>{})}
   else if(a==='nope')shNope(el);
-  else if(a==='watch'){const it=sh.items[+el.dataset.i];intBump(it,2);closeShorts();play({...it});scrollTo({top:0,behavior:'smooth'})}
+  else if(a==='watch'){const it=sh.items[+el.dataset.i];intBump(it,2);closeShorts();play({...it,_full:true});scrollTo({top:0,behavior:'smooth'})}
   else if(a==='copy'){const b=e.target.closest('button'),u='https://youtu.be/'+sh.items[+el.dataset.i].id;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).catch(()=>{}).finally(()=>{b.textContent='✓';setTimeout(()=>b.textContent='🔗',1200)})}
   else if(e.target.tagName==='VIDEO'){if(sh.autoMuted){sh.autoMuted=false;sh.muted=false;shSnd();e.target.muted=false;const s0=el.querySelector('.sh_st');if(s0)s0.style.display='none'}else shToggle()}
 });
