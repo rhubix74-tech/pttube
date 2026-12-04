@@ -415,6 +415,8 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <label class="chk"><input type="checkbox" id="r_cache"> Keep recent results, and show them if the servers are down</label>
   <label class="chk"><input type="checkbox" id="r_rec"> Reconnect automatically if playback drops</label>
   <label class="chk"><input type="checkbox" id="r_pre"> Get the next queued video ready in the background</label>
+  <label class="chk"><input type="checkbox" id="r_disc"> Look for new public Piped and Invidious servers on its own when none are working</label>
+  <small id="r_discmsg"></small>
   <div class="row"><button type="button" id="r_test">Test connection now</button><button type="button" id="r_clear">Clear saved results</button><button type="button" id="r_reset">Reset server memory</button></div>
   <small id="r_msg">Saved results stay in this browser only. Offline video copies are separate and always play.</small>
   <label>Library backup</label>
@@ -541,6 +543,7 @@ const base=()=>(S.server||DEFAULT_SERVER).replace(/\/+$/,'');
 const api=(p,o={})=>{if(S.builtin===false)throw new Error('The built-in server is turned off in Settings');const q=new URLSearchParams(o);if(p==='streams'&&window.ptFresh){q.set('fresh','1');window.ptFresh=false}if(S.token)q.set('k',S.token);return base()+'/api/'+p+'?'+q};
 const pub=l=>S.fallback?l:[];
 async function refreshPublicInstances(force=false){
+  if(force&&typeof ptDiscover==='function')return ptDiscover({force:true});
   if(S.builtin===false)return {skipped:true,piped:S.piped.length,inv:S.inv.length,addedPiped:0,addedInv:0,sourceErrors:['Built-in Worker is disabled; enable it to discover instances.']};
   const last=+(localStorage.getItem('pt_instances_checked')||0);
   if(!force&&Date.now()-last<6*60*60*1000)return {skipped:true};
@@ -2520,6 +2523,131 @@ $('#r_pre').onchange=e=>{S.prefetch=e.target.checked;saveS()};
 $('#r_test').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Testing…';await ptPing();ptRelUI();b.disabled=false;b.textContent='Test connection now'};
 $('#r_clear').onclick=async()=>{try{const db=await ptIdb();await new Promise(r=>{const t=db.transaction('cache','readwrite');t.objectStore('cache').clear();t.oncomplete=r;t.onerror=r})}catch(e){}$('#r_msg').textContent='Saved results cleared.'};
 $('#r_reset').onclick=()=>{try{localStorage.removeItem(PT_HKEY);localStorage.removeItem('pt_good_piped');localStorage.removeItem('pt_good_inv')}catch(e){}ptRelUI();$('#r_msg').textContent='Server memory reset. PTTube will re-test the servers as it uses them.'};
+
+/* ---- automatic server discovery ----
+   When no public Piped or Invidious server is answering, PTTube looks for new ones itself:
+   the built-in server's checked list, plus the public directories read straight from this browser.
+   Each candidate is health-checked before it is added, and long-dead entries are dropped. */
+var ptDisc=null,ptDiscT=+(function(){try{return localStorage.getItem('pt_disc_t')}catch(e){return 0}})()||0;
+const PT_DISC_GAP=4*60e3, PT_DISC_MAX=40;
+const ptCleanUrl=raw=>{try{const u=new URL(String(raw||'').trim());
+  if(u.protocol!=='https:'||u.username||u.password||(u.port&&u.port!=='443'))return'';
+  const h=u.hostname.toLowerCase();
+  if(/\.(onion|i2p|ygg|local|internal)$/.test(h)||/^(localhost|127\.|10\.|192\.168\.|169\.254\.|\[)/.test(h)||!h.includes('.'))return'';
+  return u.origin}catch(e){return''}};
+async function ptTimed(url,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{signal:c.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error(r.status);return r}finally{clearTimeout(t)}}
+async function ptProbe(kind,b){
+  try{
+    if(kind==='piped'){const r=await ptTimed(b+'/healthcheck',6500);return r.ok}
+    const d=await (await ptTimed(b+'/api/v1/stats',6500)).json();return !!(d&&(d.version||d.software))
+  }catch(e){return false}
+}
+async function ptDirectories(){
+  const out={piped:[],inv:[],errs:0};
+  await Promise.all([
+    (async()=>{try{const d=await (await ptTimed('https://piped-instances.kavin.rocks/',8000)).json();
+      (Array.isArray(d)?d:[]).forEach(x=>out.piped.push(ptCleanUrl(x&&x.api_url)))}catch(e){out.errs++}})(),
+    (async()=>{try{const t=await (await ptTimed('https://raw.githubusercontent.com/TeamPiped/documentation/main/content/docs/public-instances/index.md',8000)).text();
+      t.split(/\r?\n/).forEach(l=>{if(!l.includes('|'))return;const c=l.split('|').map(x=>x.trim()).find(x=>/^https:\/\//i.test(x));if(c)out.piped.push(ptCleanUrl(c))})}catch(e){out.errs++}})(),
+    (async()=>{try{const d=await (await ptTimed('https://api.invidious.io/instances.json?sort_by=health',8000)).json();
+      (Array.isArray(d)?d:[]).forEach(r=>{const i=Array.isArray(r)?r[1]:null;if(i&&(!i.type||i.type==='https'))out.inv.push(ptCleanUrl(i.uri))})}catch(e){out.errs++}})()
+  ]);
+  return out;
+}
+function ptDiscover(o={}){
+  if(ptDisc)return ptDisc;
+  if(!o.force&&Date.now()-ptDiscT<PT_DISC_GAP)return Promise.resolve({added:0,skipped:true,piped:S.piped.length,inv:S.inv.length,addedPiped:0,addedInv:0,sourceErrors:[]});
+  ptDiscT=Date.now();try{localStorage.setItem('pt_disc_t',String(ptDiscT))}catch(e){}
+  ptDisc=(async()=>{
+    const norm=a=>(a||[]).map(ptCleanUrl).filter(Boolean);
+    const have={piped:new Set(norm(S.piped)),inv:new Set(norm(S.inv))};
+    const verified={piped:new Set(),inv:new Set()},cand={piped:new Set(),inv:new Set()},errors=[];
+    const t0=performance.now();
+    // 1) the built-in server's list (it checks each server before returning it)
+    const viaWorker=(async()=>{
+      if(S.builtin===false)return;
+      try{const c=new AbortController(),t=setTimeout(()=>c.abort(),28000);
+        const r=await fetch(api('instances',{refresh:'1'}),{signal:c.signal,cache:'no-store',credentials:'omit'});clearTimeout(t);
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        const d=await r.json();norm(d.piped).forEach(u=>verified.piped.add(u));norm(d.inv).forEach(u=>verified.inv.add(u));
+        (d.sourceErrors||[]).forEach(x=>errors.push(x));
+      }catch(e){errors.push('Built-in server: '+((e&&e.name==='AbortError')?'timed out':(e&&e.message)||e))}
+    })();
+    // 2) the public directories, read directly in this browser (works even when the built-in server is down)
+    const viaDirs=ptDirectories().then(d=>{d.piped.filter(Boolean).forEach(u=>cand.piped.add(u));d.inv.filter(Boolean).forEach(u=>cand.inv.add(u));if(d.errs)errors.push(d.errs+' directory source(s) unreachable')});
+    await Promise.all([viaWorker,viaDirs]);
+    // 3) health-check anything the built-in server has not already vouched for
+    const toTest=[];
+    for(const k of['piped','inv'])for(const u of cand[k])if(!verified[k].has(u)&&!have[k].has(u)&&toTest.length<60)toTest.push([k,u]);
+    await Promise.all(toTest.map(async([k,u])=>{if(await ptProbe(k,u))verified[k].add(u)}));
+    // 4) also re-test servers already in the list, so dead ones can be dropped
+    const H=ptHealth(),stale=[];
+    for(const k of['piped','inv'])for(const u of have[k])if(!verified[k].has(u)&&H[u]&&H[u].streak>=3)stale.push([k,u]);
+    const stillUp=new Set();
+    await Promise.all(stale.map(async([k,u])=>{if(await ptProbe(k,u))stillUp.add(u)}));
+    // 5) merge: new working servers first, then existing ones; drop confirmed-dead ones as long as enough remain
+    const res={addedPiped:0,addedInv:0,pruned:0};
+    for(const k of['piped','inv']){
+      const fresh=[...verified[k]].filter(u=>!have[k].has(u));
+      const dead=new Set(stale.filter(x=>x[0]===k&&!stillUp.has(x[1])).map(x=>x[1]));
+      let keep=[...have[k]].filter(u=>!dead.has(u));
+      if(fresh.length+keep.length<3){keep=[...have[k]];dead.clear()}
+      const next=[...fresh,...keep].slice(0,PT_DISC_MAX);
+      fresh.forEach(u=>{try{ptNote(u,true,300)}catch(e){}});
+      res[k==='piped'?'addedPiped':'addedInv']=fresh.length;res.pruned+=[...have[k]].filter(u=>!next.includes(u)).length;
+      S[k]=next;
+    }
+    saveS();try{localStorage.setItem('pt_instances_checked',String(Date.now()))}catch(e){}
+    try{localStorage.removeItem('pt_good_piped');localStorage.removeItem('pt_good_inv')}catch(e){}
+    const added=res.addedPiped+res.addedInv;
+    plog('discover','servers',added>0,performance.now()-t0,added+' added, '+res.pruned+' dropped, '+toTest.length+' tested');
+    return{added,pruned:res.pruned,piped:S.piped.length,inv:S.inv.length,addedPiped:res.addedPiped,addedInv:res.addedInv,
+      discovered:{forumPiped:0,forumInv:0},checked:{forumPiped:0,forumInv:0},sourceErrors:errors};
+  })().then(r=>{ptDiscDone(r,o);return r},e=>{ptDiscDone({added:0,error:e},o);throw e}).finally(()=>{ptDisc=null});
+  return ptDisc;
+}
+function ptDiscDone(r,o){
+  if(!o.force){
+    if(r.added>0)ptToast('Found '+r.added+' new public server'+(r.added>1?'s':'')+(r.pruned?' and dropped '+r.pruned+' that stopped working':'')+'. Trying again…');
+    else if(!r.skipped)ptToast('Looked for new public servers but found none that answer right now.');
+  }
+  try{ptRelUI()}catch(e){}
+  const m=$('#r_discmsg');if(m&&!r.skipped)m.textContent=r.error?'Last search for servers failed.':'Last search: '+(r.added||0)+' added, '+(r.pruned||0)+' dropped, '+new Date().toLocaleTimeString()+'.';
+}
+const ptAutoOn=()=>S.fallback&&S.autoDiscover!==false;
+// When every server in a list has failed, search for new ones and try the request once more.
+const ptKind=l=>l===S.piped?'piped':l===S.inv?'inv':null;
+async function ptRetryWithNew(orig,list,args){
+  const k=ptKind(list);
+  if(!k||!ptAutoOn())return null;
+  const before=new Set(list);
+  let r;try{r=await ptDiscover({reason:'none working'})}catch(e){return null}
+  if(!r||!r.added)return null;
+  const fresh=S[k].filter(u=>!before.has(u));
+  return fresh.length?{list:fresh}:null;
+}
+const ptOrigFirst=firstOk, ptOrigRace=raceOk;
+firstOk=async function(list,fn){
+  try{return await ptOrigFirst(list,fn)}
+  catch(e){const n=await ptRetryWithNew(ptOrigFirst,list,[]);if(!n)throw e;
+    return await ptOrigFirst(n.list,fn)}
+};
+raceOk=async function(list,fn,batch){
+  try{return await ptOrigRace(list,fn,batch)}
+  catch(e){const n=await ptRetryWithNew(ptOrigRace,list,[batch]);if(!n)throw e;return await ptOrigRace(n.list,fn,batch)}
+};
+// Quiet watcher: if every public server is resting after failures, go and find new ones before anyone asks for a video.
+function ptNoneWorking(){
+  if(!ptAutoOn())return false;
+  const H=ptHealth(),all=[...(S.piped||[]),...(S.inv||[])].map(u=>u.replace(/\/+$/,''));
+  if(!all.length)return true;
+  return all.every(u=>{const e=H[u];return e&&e.streak>=2&&!(e.ok&&Date.now()-e.t<5*60e3&&e.streak<2)})
+}
+function ptWatchServers(){if(document.visibilityState==='visible'&&navigator.onLine!==false&&ptNoneWorking())ptDiscover({reason:'watch'}).catch(()=>{})}
+setInterval(ptWatchServers,2*60e3);setTimeout(ptWatchServers,8000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(ptWatchServers,1500)});
+(function(){const c=$('#r_disc');if(!c)return;c.checked=S.autoDiscover!==false;c.onchange=e=>{S.autoDiscover=e.target.checked;saveS()}})();
 
 /* ---- start-up ---- */
 (()=>{
