@@ -921,7 +921,7 @@ const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET,HEAD,POST,OPTIONS',
   'access-control-allow-headers': 'content-type,range,if-range',
-  'access-control-expose-headers': 'content-length,content-range,accept-ranges,etag,last-modified,x-pt-upstream-status,x-pt-upstream-content-type,x-pt-colo,x-pt-refreshed'
+  'access-control-expose-headers': 'content-length,content-range,accept-ranges,etag,last-modified,x-pt-upstream-status,x-pt-upstream-content-type,x-pt-colo,x-pt-refreshed,x-pt-stale,x-pt-cache'
 };
 
 export default {
@@ -1022,4 +1022,41 @@ const handleObj = {
     }
   },
 };
-async function handle(req, env) { return handleObj.fetch(req, env); }
+// Reliability: recent answers for read-only metadata are kept for a few minutes (fewer requests to YouTube,
+// so fewer rate limits), and if YouTube refuses or errors, the last good answer is served for up to a day.
+const SWR_PATHS = new Set(['/api/search', '/api/trending', '/api/channel', '/api/playlist', '/api/related', '/api/desc', '/api/comments']);
+const SWR_FRESH_S = 300;
+const SWR_STALE_S = 86400;
+async function withStaleCache(u, compute) {
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  if (!cache) return compute();
+  const kp = new URLSearchParams(u.search); kp.delete('k');
+  const key = new Request(u.origin + u.pathname + '?' + kp.toString(), { method: 'GET' });
+  let hit = null;
+  try { hit = await cache.match(key); } catch (e) { hit = null; }
+  const age = hit ? (Date.now() - Number(hit.headers.get('x-pt-cached-at') || 0)) / 1000 : Infinity;
+  const serve = async (tag) => {
+    const h = new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store', 'x-pt-cache': tag, 'x-pt-age': String(Math.round(age)) });
+    if (tag === 'stale') h.set('x-pt-stale', '1');
+    return new Response(await hit.clone().text(), { status: 200, headers: h });
+  };
+  if (hit && age < SWR_FRESH_S) return serve('hit');
+  let res;
+  try { res = await compute(); } catch (e) { res = null; }
+  if (res && res.status === 200) {
+    try {
+      const body = await res.clone().text();
+      await cache.put(key, new Response(body, { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + SWR_STALE_S, 'x-pt-cached-at': String(Date.now()) } }));
+    } catch (e) { /* caching is best effort */ }
+    return res;
+  }
+  if (hit && age < SWR_STALE_S) return serve('stale');
+  return res || json(502, { error: 'upstream request failed' });
+}
+async function handle(req, env) {
+  const u = new URL(req.url);
+  if (req.method === 'GET' && SWR_PATHS.has(u.pathname) && !(env.TOKEN && u.searchParams.get('k') !== env.TOKEN)) {
+    return withStaleCache(u, () => handleObj.fetch(req, env));
+  }
+  return handleObj.fetch(req, env);
+}
