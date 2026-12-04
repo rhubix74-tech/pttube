@@ -331,6 +331,14 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
 [data-theme=dark-depth] .logo .mark,[data-theme=light-depth] .logo .mark{filter:drop-shadow(0 2px 2px #0008)}
 [data-theme=dark-depth] h2,[data-theme=dark-depth] h3,[data-theme=dark-depth] .cb p,[data-theme=light-depth] h2,[data-theme=light-depth] h3,[data-theme=light-depth] .cb p{text-shadow:var(--glow)}
 #compatbar{display:flex;gap:10px;align-items:center;padding:6px 20px;font-size:13px;color:var(--mu);background:var(--sf2);border-bottom:1px solid var(--bd)}#compatbar[hidden]{display:none}#compatbar button{margin-left:auto;padding:1px 9px;font-size:12px}
+.tabs{flex-wrap:wrap}.tabs button{flex:1 1 auto;min-width:62px}
+.li2{display:flex;gap:10px;padding:6px;border-radius:var(--r);cursor:pointer;align-items:center}.li2:hover{background:var(--sf2)}
+.li2 img,.li2 .av{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:var(--sf2);display:flex;align-items:center;justify-content:center;font-weight:700}
+.li2.v img{width:76px;height:43px;border-radius:4px}.li2 div{min-width:0;font-size:13px}.li2 div b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li2 button{margin-left:auto;padding:1px 7px}.subhd{display:flex;gap:6px;margin-bottom:8px}.subhd button{flex:1;padding:4px}.dlinfo{font-size:12px;color:var(--mu);margin:0 0 8px}
+.abt{display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:min(62vh,520px);text-align:center;gap:22px;padding:14px 4px}
+.abtop{width:100%;display:flex;justify-content:center}.abmark{width:100%;max-width:300px;height:auto}
+.abmid{margin:0;font-size:14px;line-height:1.7}.abbot{color:var(--mu);font-size:13px;letter-spacing:.05em}
 </style>
 </head>
 <body>
@@ -357,7 +365,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
           <select id="spd" title="Speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select>
           <select id="qual" title="Quality"><option value="1080">1080p</option><option value="720" selected>720p</option><option value="480">480p</option><option value="360">360p</option></select>
           <button id="bloop">Loop</button><button id="bauto" title="When the queue ends, play the first suggestion">Autoplay</button><button id="bpip" title="Picture-in-picture (I)">PiP</button><button id="btheater" title="Theater mode (W)">Theater</button><button id="bcopy" title="Copy video link">Copy link</button><button id="bdesc" title="Show the video description">Description</button><button id="bcmt" title="Show comments (view only)">Comments</button><button id="bmp3" title="Download audio">Get MP3</button><button id="bmp4" title="Download video">Get MP4</button>
-          <button id="bfav">Save</button>
+          <button id="bfav">Save</button><button id="bsub" type="button">Subscribe</button><button id="bdl" type="button" title="Keep a copy in this browser so it plays without a connection">Save offline</button>
           <button id="bprev">Prev</button><button id="bnext">Next</button>
           <select id="sleep" title="Sleep timer"><option value="0">No sleep timer</option><option value="15">Stop in 15 min</option><option value="30">Stop in 30 min</option><option value="60">Stop in 60 min</option></select>
         </div>
@@ -366,7 +374,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
     </div>
     <div id="desc" class="hide"><h3>Description</h3><div id="desctx"></div></div>
     <div id="cmt" class="hide"><h3>Comments <small id="cmtn"></small></h3><div id="cmts"></div><div id="cmtl"></div><button id="cmtm" type="button" style="display:none">Load more</button><small class="cmro">View only</small></div>
-    <div id="htabs" class="htabs hide"><button type="button" data-h="foryou">For you</button><button type="button" data-h="saved">Saved</button><button type="button" data-h="trending">Trending</button></div>
+    <div id="htabs" class="htabs hide"><button type="button" data-h="foryou">For you</button><button type="button" data-h="saved">Saved</button><button type="button" data-h="subs">Subscriptions</button><button type="button" data-h="trending">Trending</button></div>
     <div id="trend" class="hide"><div id="trchips" class="tchips"></div><small class="note" id="trnote"></small></div>
     <div id="feedwrap" class="hide"><h3><span id="ft">Up next</span><button id="bfeedref" type="button" title="Fetch fresh suggestions">Refresh</button><button id="btopics" type="button" title="Add or remove the topics PTTube leans toward">Topics</button></h3><div id="feed"></div></div>
     <div id="diagtools" style="padding:14px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
@@ -386,7 +394,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   </section>
 
   <aside>
-    <div class="tabs"><button data-tab="queue" class="on">Queue</button><button data-tab="history">History</button><button data-tab="favs">Saved</button><button data-tab="jokes">Jokes</button></div>
+    <div class="tabs"><button data-tab="queue" class="on">Queue</button><button data-tab="history">History</button><button data-tab="favs">Saved</button><button data-tab="jokes">Jokes</button><button data-tab="subs">Subs</button><button data-tab="offline">Offline</button><button data-tab="about">About</button></div>
     <div id="list"></div>
   </aside>
 </main>
@@ -397,6 +405,9 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <label>Theme</label>
   <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option></select>
   <div class="row" style="margin-top:8px"><button type="button" id="s_fs">Fullscreen</button></div><small id="s_fsmsg"></small>
+  <label>Library backup</label>
+  <div class="row"><button type="button" id="s_exp">Export library</button><button type="button" id="s_imp">Import library</button><input type="file" id="s_impf" accept="application/json,.json" hidden></div>
+  <small id="s_bkmsg">Saves your subscriptions, saved videos, queue and history to a file. Access tokens and settings are not included. Offline video copies stay in this browser and are not part of the file.</small>
 
   <label>Classroom filter</label>
   <label class="chk"><input type="checkbox" id="e_on"> Turn on filter</label>
@@ -474,7 +485,7 @@ const DEF={theme:'cruiser',mode:'video',q:'720',
  piped:['https://pipedapi.kavin.rocks','https://pipedapi-libre.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.private.coffee','https://pipedapi.drgns.space','https://pipedapi.ducks.party','https://piped-api.codespace.cz','https://pipedapi.reallyaweso.me','https://piapi.ggtyler.dev','https://pipedapi.nosebs.ru','https://api.piped.yt'],
  inv:['https://inv.nadeko.net','https://invidious.nerdvpn.de','https://yt.chocolatemoo53.com','https://invidious.tiekoetter.com'],custom:'',server:'',token:'',fallback:true,pot:true,builtin:true,
  edu:{on:false,shorts:false,only:false,block:'',allow:'',max:0,pin:''}};
-let S, D={queue:[],history:[],favs:[]};
+let S, D={queue:[],history:[],favs:[],subs:[],dl:[]};
 try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('pt_s')||'{}'));S.edu=Object.assign({},DEF.edu,S.edu)}catch(e){S=structuredClone(DEF)}
 if(window.PT_TOKEN&&!S.token)S.token=window.PT_TOKEN;
 try{D=Object.assign(D,JSON.parse(localStorage.getItem('pt_d')||'{}'))}catch(e){}
@@ -695,6 +706,7 @@ const STREAM_METHODS=[
    return fixUrls(d)}},
 ];
 async function streams(id){
+  { const off=await offlineStream(id); if(off) return off; }
   const fails=[];tokenRejected=false;
   for(const m of STREAM_METHODS){
     if(!m.on())continue;
@@ -1144,7 +1156,7 @@ async function doSearch(v){
 }
 function renderList(){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  if(tab==='jokes'){renderJokes();return}
+  if(tab==='subs'){renderSubsList();return}if(tab==='offline'){renderOffline();return}if(tab==='about'){renderAbout();return}if(tab==='jokes'){renderJokes();return}
   const L=D[tab];
   $('#list').innerHTML=L.length?L.map((i,n)=>`<div class="li ${cur&&cur.id===i.id?'cur':''}" data-n="${n}"><img referrerpolicy="no-referrer" src="${esc(i.thumb||thumb(i.id))}" alt=""><div><b>${esc(i.title)}</b>${esc(i.author)}</div><button data-x="${n}" title="Remove">×</button></div>`).join('')
    :`<div class="empty">${{queue:'Queue is empty. Use + Queue on any result.',history:'Nothing watched yet.',favs:'Nothing saved yet.'}[tab]}</div>`;
@@ -1216,7 +1228,7 @@ function load(){
   armMediaWatchdog('The stream URL was set, but the browser received no playable media data within 15 seconds. This usually means the Worker proxy or YouTube media URL is not delivering the stream.');
   v.play().catch(e => {clearMediaWatchdog();msg(playErrorMessage(e))});
   $('#stage').classList.toggle('music',music);$('#bmode').textContent=music?'Switch to video':'Switch to music';
-  $('#bfav').textContent=D.favs.some(f=>f.id===cur.id)?'Saved ✓':'Save';
+  $('#bfav').textContent=D.favs.some(f=>f.id===cur.id)?'Saved ✓':'Save';syncSub();syncDl();
 }
 const idx=()=>D.queue.findIndex(q=>cur&&q.id===cur.id);
 function next(){const i=idx();if(i>=0&&D.queue[i+1])return play(D.queue[i+1]);if(i<0&&D.queue[0])return play(D.queue[0])}
@@ -1382,7 +1394,7 @@ function drawChan(){
    `<div class="chban" ${f.banner?`style="background-image:url('${esc(f.banner)}')"`:''}></div>
     <div class="chmeta">${f.avatar?`<img referrerpolicy="no-referrer" src="${esc(f.avatar)}" alt="">`:''}
       <div><h2>${esc(f.title||'Channel')}</h2><div class="chsub">${esc([f.handle,f.subs,f.videos].filter(Boolean).join(' · '))}</div></div>
-      <div class="sp"><button id="chback" type="button">← Back</button><button id="chall" type="button" title="Add every video shown to the queue">Queue all shown</button></div></div>
+      <div class="sp"><button id="chback" type="button">← Back</button><button id="chall" type="button" title="Add every video shown to the queue">Queue all shown</button><button id="chsub" type="button">${subLabel()}</button></div></div>
     <div class="chtabs">${tabs.map(t=>`<button type="button" data-ct="${esc(t.key)}" class="${c.tab===t.key&&!c.pl?'on':''}">${esc(t.title||TAB_NAMES[t.key]||t.key)}</button>`).join('')}<button type="button" data-ct="about" class="${c.tab==='about'&&!c.pl?'on':''}">About</button></div>
     <div class="chbar"><input id="chsearch" type="search" placeholder="Search this channel" value="${esc(c.q)}" autocomplete="off"><button id="chgo" type="button">Search</button></div>
     ${c.sorts.length&&!c.pl&&c.tab!=='search'?`<div class="chsorts">${c.sorts.map((s,n)=>`<button type="button" data-cs="${n}" class="${c.sort===s.label?'on':''}">${esc(s.label)}</button>`).join('')}</div>`:''}`;
@@ -1547,6 +1559,8 @@ function homeTab(name){
     if(D.favs.length)renderGrid(D.favs,'Your saved videos');
     else{results=[];$('#gt').textContent='Your saved videos';$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">Nothing saved yet. Use Save on any video and it will show up here.</div>'}
     $('#feedwrap').classList.add('hide');
+  }else if(name==='subs'){
+    $('#feedwrap').classList.add('hide');showSubs(window.ptForce);window.ptForce=false;
   }else if(name==='foryou'){
     showForYou();
     if(feedItems&&feedItems.length){$('#gt').style.display='none';$('#grid').style.display='none'}
@@ -2153,5 +2167,206 @@ if(S.defSeen!==DEFAULT_VIDEO){
   S.defSeen=DEFAULT_VIDEO;saveS();saveD();renderList();
 }
 </script>
+<script>
+/* ===== Subscriptions, offline copies, library backup, About ===== */
+D.subs=D.subs||[];D.dl=D.dl||[];
+const ptSleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ptMB=b=>b>=1073741824?(b/1073741824).toFixed(2)+' GB':(b/1048576).toFixed(b>=1e8?0:1)+' MB';
+
+/* ---- subscriptions ---- */
+const ptIsSub=id=>!!id&&D.subs.some(s=>s.id===id);
+function ptChanInfo(){if(!CH)return null;const f=CH.info||{};return{id:f.id||CH.ref,title:f.title||CH.ref,avatar:f.avatar||'',handle:f.handle||''}}
+function subLabel(){const c=ptChanInfo();return c&&ptIsSub(c.id)?'Subscribed ✓':'Subscribe'}
+function ptToggleSub(c){
+  if(!c||!c.id)return;const i=D.subs.findIndex(s=>s.id===c.id);
+  if(i>=0)D.subs.splice(i,1);else D.subs.push({id:c.id,title:c.title||'',avatar:c.avatar||'',handle:c.handle||'',t:Date.now()});
+  saveD();
+}
+function syncSub(){const b=$('#bsub');if(!b)return;const ok=!!(cur&&cur.cid);b.disabled=!ok;b.title=ok?'':'This video did not say which channel it belongs to';b.textContent=ok&&ptIsSub(cur.cid)?'Subscribed ✓':'Subscribe'}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('#chsub');if(!b)return;
+  ptToggleSub(ptChanInfo());b.textContent=subLabel();syncSub();if(tab==='subs')renderList();
+});
+$('#bsub').onclick=()=>{if(!cur||!cur.cid)return;ptToggleSub({id:cur.cid,title:cur.author||''});syncSub();if(tab==='subs')renderList()};
+const PT_TTL=20*60e3;
+function ptLoadCache(){try{return JSON.parse(localStorage.getItem('pt_subfeed')||'{}')}catch(e){return{}}}
+function ptSaveCache(c){try{localStorage.setItem('pt_subfeed',JSON.stringify(c))}catch(e){}}
+let ptSubTok=0;
+async function showSubs(force){
+  results=[];$('#gt').style.display='';$('#grid').style.display='';
+  if(!D.subs.length){$('#gt').textContent='Subscriptions';$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">No subscriptions yet. Open a channel and press Subscribe, or use Subscribe under a video. The newest uploads from your channels will show up here.</div>';return}
+  const tok=++ptSubTok,cache=ptLoadCache(),now=Date.now();
+  const need=D.subs.filter(s=>force||!cache[s.id]||now-cache[s.id].t>PT_TTL);let done=0;
+  const show=()=>{
+    if(tok!==ptSubTok||HOME!=='subs')return;
+    const lists=D.subs.map(s=>(cache[s.id]&&cache[s.id].items)||[]),out=[],seen=new Set();
+    for(let k=0;k<8;k++)for(const l of lists){const i=l[k];if(i&&!seen.has(i.id)){seen.add(i.id);out.push(i)}}
+    const prog=need.length&&done<need.length?' · checking '+done+' of '+need.length+' channels':'';
+    if(!out.length){$('#gt').textContent='Subscriptions'+prog;$('#grid').innerHTML=need.length&&done<need.length?'<div class="spin" style="grid-column:1/-1">Checking your channels…</div>':'<div class="empty" style="grid-column:1/-1">No videos came back. The servers may be busy, so try Refresh in the Subs tab.</div>';return}
+    renderMixed(out,'Subscriptions · newest from each channel'+prog,false);
+  };
+  show();
+  const q=[...need];
+  const wk=async()=>{while(q.length){const s=q.shift();
+    try{const d=await chanFetch({ref:s.id,tab:'videos'});
+      cache[s.id]={t:Date.now(),items:(d.items||[]).filter(i=>i.t==='v'||!i.t).slice(0,8).map(i=>({t:'v',id:i.id,title:i.title,author:i.author||s.title,cid:i.cid||s.id,dur:i.dur,thumb:i.thumb,short:i.short}))}}
+    catch(e){if(!cache[s.id])cache[s.id]={t:now-PT_TTL+60e3,items:[]}}
+    done++;show()}};
+  await Promise.all([wk(),wk(),wk(),wk()]);ptSaveCache(cache);show();
+}
+function renderSubsList(){
+  $('#list').innerHTML='<div class="subhd"><button type="button" id="subgo">Open feed</button><button type="button" id="subrf">Refresh</button></div>'+
+   (D.subs.length?D.subs.map((s,n)=>`<div class="li2" data-sub="${n}">${s.avatar?`<img referrerpolicy="no-referrer" src="${esc(s.avatar)}" alt="">`:`<span class="av">${esc((s.title||'?').slice(0,1))}</span>`}<div><b>${esc(s.title||s.id)}</b>${esc(s.handle||'')}</div><button type="button" data-unsub="${n}" title="Unsubscribe">×</button></div>`).join(''):'<div class="empty">No subscriptions yet. Open a channel and press Subscribe.</div>');
+}
+
+/* ---- offline copies (kept in this browser's IndexedDB) ---- */
+let ptDb=null;
+function ptIdb(){return ptDb||(ptDb=new Promise((res,rej)=>{
+  if(!window.indexedDB){rej(new Error('This browser blocks offline storage here.'));return}
+  const r=indexedDB.open('pttube',1);
+  r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('media'))d.createObjectStore('media',{keyPath:'id'});if(!d.objectStoreNames.contains('thumbs'))d.createObjectStore('thumbs',{keyPath:'id'})};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>{ptDb=null;rej(r.error||new Error('offline storage failed'))};
+}))}
+async function ptTx(store,mode,fn){const db=await ptIdb();return new Promise((res,rej)=>{const t=db.transaction(store,mode),s=t.objectStore(store);let out;const q=fn(s);if(q)q.onsuccess=()=>{out=q.result};t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error||new Error('offline storage failed'))})}
+const ptGet=(st,id)=>ptTx(st,'readonly',s=>s.get(id));
+const ptPut=(st,v)=>ptTx(st,'readwrite',s=>s.put(v));
+const ptDelRec=(st,id)=>ptTx(st,'readwrite',s=>s.delete(id));
+const ptUrls=new Map();
+const ptObjUrl=(id,blob)=>{let u=ptUrls.get(id);if(!u){u=URL.createObjectURL(blob);ptUrls.set(id,u)}return u};
+async function offlineStream(id){
+  try{const r=await ptGet('media',id);if(!r||!r.blob)return null;const u=ptObjUrl(id,r.blob);
+    return{title:r.title,author:r.author,cid:r.cid||'',dur:r.dur,video:[{url:u,h:r.h||360,hasVideo:true}],audio:r.kind==='audio'?u:'',rel:[],offline:true,extractionClient:'copy saved on this device'}}
+  catch(e){return null}
+}
+async function ptRemove(id){
+  try{await ptDelRec('media',id);await ptDelRec('thumbs',id)}catch(e){}
+  const u=ptUrls.get(id);if(u){URL.revokeObjectURL(u);ptUrls.delete(id)}
+  D.dl=D.dl.filter(x=>x.id!==id);saveD();
+}
+function ptPick(s,kind){
+  if(kind==='audio')return s.audio?{url:s.audio,h:0}:null;
+  const want=+S.q,vs=(s.video||[]).filter(x=>x&&x.url&&Number(x.h)>0&&x.hasVideo!==false).sort((a,b)=>Math.abs(a.h-want)-Math.abs(b.h-want));
+  return vs[0]?{url:vs[0].url,h:vs[0].h}:null;
+}
+// Pulls the file in 3 MB ranges so a dropped connection only costs one range, which is retried.
+async function ptFetchBlob(url,onProg,signal,chk){
+  const CHUNK=3*1024*1024,parts=[];let got=0,total=0,type='';
+  const opt=a=>({headers:{Range:'bytes='+a+'-'+(a+CHUNK-1)},signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  const retry=async fn=>{for(let t=0;;t++){try{return await fn()}catch(e){if(signal.aborted||t>=3)throw e;await ptSleep(900*(t+1))}}};
+  const r=await retry(()=>fetch(url,opt(0)));
+  type=(r.headers.get('content-type')||'').split(';')[0];
+  if(r.status===206){
+    const m=/\/(\d+)\s*$/.exec(r.headers.get('content-range')||'');total=m?+m[1]:0;
+    if(chk)await chk(total);
+    let ab=await r.arrayBuffer();parts.push(ab);got=ab.byteLength;onProg(got,total);
+    while(!total||got<total){
+      const res=await retry(async()=>{const rr=await fetch(url,opt(got));if(rr.status===416)return{end:true};if(rr.status!==206)throw new Error('HTTP '+rr.status);return{ab:await rr.arrayBuffer()}});
+      if(res.end||!res.ab.byteLength)break;
+      parts.push(res.ab);got+=res.ab.byteLength;onProg(got,total);
+      if(!total&&res.ab.byteLength<CHUNK)break;
+    }
+  }else if(r.ok){
+    total=+r.headers.get('content-length')||0;if(chk)await chk(total);
+    const rd=r.body.getReader();
+    for(;;){const x=await rd.read();if(x.done)break;parts.push(x.value);got+=x.value.byteLength;onProg(got,total)}
+  }else throw new Error('HTTP '+r.status);
+  if(!got)throw new Error('The server sent an empty file.');
+  return{blob:new Blob(parts,{type:type||'video/mp4'}),bytes:got};
+}
+async function ptDownload(item,s,kind,signal,onPct){
+  const pick=ptPick(s,kind);if(!pick)throw new Error(kind==='audio'?'No audio stream is available for this video.':'No video stream is available for this video.');
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  const chk=async total=>{try{const e=await navigator.storage.estimate();if(total&&e.quota&&e.quota-e.usage<total*1.1)throw new Error('Not enough browser storage left for this video ('+ptMB(total)+' needed).')}catch(x){if(/Not enough/.test(x.message))throw x}};
+  let r;
+  try{r=await ptFetchBlob(pick.url,(g,t)=>onPct&&onPct(g,t),signal,chk)}
+  catch(e){if(e&&e.name==='AbortError')throw e;if(/Failed to fetch|NetworkError|Load failed/i.test(e.message||''))throw new Error('The server blocked saving this stream to the browser, or the connection dropped. The built-in server allows it; some public servers do not.');throw e}
+  let tb=null;try{const x=await fetch(thumb(item.id),{credentials:'omit',referrerPolicy:'no-referrer',signal});if(x.ok)tb=await x.blob()}catch(e){}
+  await ptPut('media',{id:item.id,kind,h:pick.h||0,blob:r.blob,bytes:r.bytes,title:item.title||'',author:item.author||'',cid:item.cid||'',dur:item.dur||0,t:Date.now()});
+  if(tb)try{await ptPut('thumbs',{id:item.id,blob:tb})}catch(e){}
+  D.dl=D.dl.filter(x=>x.id!==item.id);D.dl.unshift({id:item.id,title:item.title||'',author:item.author||'',dur:item.dur||0,kind,h:pick.h||0,bytes:r.bytes,t:Date.now()});saveD();
+  return r.bytes;
+}
+let ptJob=null;
+function syncDl(){const b=$('#bdl');if(!b)return;b.disabled=!cur;if(ptJob&&cur&&ptJob.id===cur.id)return;b.textContent=cur&&D.dl.some(x=>x.id===cur.id)?'Saved offline ✓':'Save offline'}
+$('#bdl').onclick=async()=>{
+  if(!cur)return;const b=$('#bdl');
+  if(ptJob){if(ptJob.id===cur.id){ptJob.ac.abort();return}msg('Another offline save is already running.');return}
+  if(D.dl.some(x=>x.id===cur.id)){if(confirm('Remove the offline copy of this video from this browser?')){await ptRemove(cur.id);syncDl();if(tab==='offline')renderList();msg('Offline copy removed.')}return}
+  const s=cur._s;if(!s){msg('The stream is not ready yet. Wait for the video to start, then try again.');return}
+  const kind=S.mode==='music'?'audio':'video',item={...cur};
+  ptJob={id:item.id,ac:new AbortController()};
+  try{
+    const bytes=await ptDownload(item,s,kind,ptJob.ac.signal,(g,t)=>{const p=t?Math.floor(g*100/t)+'%':ptMB(g);b.textContent='Saving '+p+' (tap to cancel)';msg('Saving a copy to this browser: '+(t?ptMB(g)+' of '+ptMB(t):ptMB(g)))});
+    msg('Saved ('+ptMB(bytes)+'). It now plays from this browser, with no connection needed.');
+  }catch(e){msg(e&&e.name==='AbortError'?'Offline save cancelled.':'Could not save offline: '+conciseError(e))}
+  finally{ptJob=null;syncDl();if(tab==='offline')renderList()}
+};
+let ptThumbUrls=[];
+function ptStat(t){const e=$('#dlstat');if(e)e.textContent=t;else msg(t)}
+async function renderOffline(){
+  const box=$('#list');box.innerHTML='<div class="spin">Checking saved videos…</div>';
+  ptThumbUrls.forEach(u=>URL.revokeObjectURL(u));ptThumbUrls=[];
+  const keep=[];for(const m of D.dl){try{const k=await ptTx('media','readonly',s=>s.getKey(m.id));if(k!==undefined)keep.push(m)}catch(e){keep.push(m)}}
+  if(keep.length!==D.dl.length){D.dl=keep;saveD()}
+  const th={};for(const m of D.dl){try{const t=await ptGet('thumbs',m.id);if(t&&t.blob){const u=URL.createObjectURL(t.blob);ptThumbUrls.push(u);th[m.id]=u}}catch(e){}}
+  let est='';try{const e=await navigator.storage.estimate();est=' · this browser allows about '+ptMB(e.quota)}catch(e){}
+  if(tab!=='offline')return;
+  const used=D.dl.reduce((a,m)=>a+(m.bytes||0),0),running=ptJob&&ptJob.id==='queue';
+  box.innerHTML=`<div class="subhd"><button type="button" id="dlq">${running?'Stop saving':'Save my queue offline'}</button></div><p class="dlinfo" id="dlstat">${D.dl.length} saved · ${ptMB(used)}${esc(est)}</p>`+
+   (D.dl.length?D.dl.map(m=>`<div class="li2 v" data-dl="${esc(m.id)}">${th[m.id]?`<img src="${th[m.id]}" alt="">`:'<span class="av" style="width:76px;height:43px;border-radius:4px">▶</span>'}<div><b>${esc(m.title)}</b>${esc(m.author)} · ${m.kind==='audio'?'audio':(m.h?m.h+'p':'video')} · ${ptMB(m.bytes||0)}</div><button type="button" data-undl="${esc(m.id)}" title="Remove from this browser">×</button></div>`).join(''):'<div class="empty">Nothing saved offline yet. Press Save offline under a video, and it will keep playing even if the connection drops.</div>');
+}
+async function ptSaveQueue(){
+  if(ptJob){if(ptJob.id==='queue')ptJob.ac.abort();else ptStat('Another offline save is already running.');return}
+  const todo=D.queue.filter(q=>!D.dl.some(x=>x.id===q.id));
+  if(!todo.length){ptStat(D.queue.length?'Everything in your queue is already saved.':'Your queue is empty.');return}
+  const kind=S.mode==='music'?'audio':'video';let ok=0,fail=0,why='';
+  ptJob={id:'queue',ac:new AbortController()};renderList();
+  for(let n=0;n<todo.length&&!ptJob.ac.signal.aborted;n++){
+    const q=todo[n];
+    try{ptStat(`Saving ${n+1} of ${todo.length}: ${q.title||q.id}…`);
+      const s=await streams(q.id);if(s.offline)continue;
+      await ptDownload({...q,title:s.title||q.title,author:s.author||q.author,cid:s.cid||q.cid,dur:s.dur||q.dur},s,kind,ptJob.ac.signal,(g,t)=>ptStat(`Saving ${n+1} of ${todo.length}: ${t?Math.floor(g*100/t)+'%':ptMB(g)}`));ok++}
+    catch(e){if(e&&e.name==='AbortError')break;fail++;why=conciseError(e)}
+  }
+  const stopped=ptJob.ac.signal.aborted;ptJob=null;
+  if(tab==='offline')await renderOffline();
+  ptStat((stopped?'Stopped. ':'Finished. ')+ok+' saved'+(fail?', '+fail+' failed ('+why+')':'')+'.');
+}
+$('#list').addEventListener('click',e=>{
+  const t=e.target;
+  const u=t.closest&&t.closest('[data-unsub]');if(u){D.subs.splice(+u.dataset.unsub,1);saveD();renderList();syncSub();return}
+  const sb=t.closest&&t.closest('[data-sub]');if(sb){const c=D.subs[+sb.dataset.sub];if(c)openChan(c.id);return}
+  if(t.id==='subgo'){homeTab('subs');return}
+  if(t.id==='subrf'){window.ptForce=true;homeTab('subs');return}
+  const ud=t.closest&&t.closest('[data-undl]');if(ud){ptRemove(ud.dataset.undl).then(()=>{renderList();syncDl()});return}
+  const dl=t.closest&&t.closest('[data-dl]');if(dl){const m=D.dl.find(x=>x.id===dl.dataset.dl);if(m)play({id:m.id,title:m.title,author:m.author,dur:m.dur});return}
+  if(t.id==='dlq'){ptSaveQueue();return}
+});
+
+/* ---- library backup ---- */
+$('#s_exp').onclick=()=>{
+  const data={app:'PTTube',v:1,t:new Date().toISOString(),subs:D.subs,favs:D.favs,queue:D.queue,history:D.history};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download='pttube-library-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+};
+$('#s_imp').onclick=()=>$('#s_impf').click();
+$('#s_impf').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('#s_bkmsg');
+  try{const d=JSON.parse(await f.text());if(d.app!=='PTTube')throw new Error('That is not a PTTube library file.');
+    const mrg=(a,b)=>{const seen=new Set(a.map(x=>x.id));return a.concat((Array.isArray(b)?b:[]).filter(x=>x&&x.id&&!seen.has(x.id)))};
+    D.subs=mrg(D.subs,d.subs);D.favs=mrg(D.favs,d.favs);D.queue=mrg(D.queue,d.queue);D.history=mrg(D.history,d.history).slice(0,60);saveD();renderList();
+    m.textContent='Imported. Everything you already had was kept.'}
+  catch(err){m.textContent='Import failed: '+(err.message||err)}
+};
+
+/* ---- About ---- */
+function renderAbout(){
+  const src=document.querySelector('.logo .mark');
+  const svg=src?src.outerHTML.replace(/tubeM/g,'tubeM_about').replace(/class="mark"/,'class="abmark"'):'<b style="font-size:28px">PTTube</b>';
+  $('#list').innerHTML='<div class="abt"><div class="abtop">'+svg+'</div><p class="abmid">A privacy oriented, ad free, enhanced YouTube client.<br>Cruising Videos up to you since 2026.</p><div class="abbot">By Rhubix</div></div>';
+}
+syncSub();syncDl();
+</script>
+
 </body>
 </html>
