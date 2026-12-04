@@ -6,6 +6,8 @@
 //   /api/channel?id=UC..|h=@handle&tab=home|videos|shorts|live|playlists|posts|search[&p=][&sp=][&q=][&c=]
 //                                     -> {id,tab,channel?,tabs?,sp?,items,next,sorts}  (channel viewer)
 //   /api/playlist?id=PL..[&c=]        -> {id,title,items,next}
+//   /api/search?q=...&type=trend      -> most-viewed videos from the past week for q (long form only)
+//   /api/trending?geo=US              -> {topics:[{t,traffic}],geo}  (Google Trends trending searches; YouTube retired its own Trending page)
 //   /api/related?id=...               -> [{id,title,author,dur,thumb}]  (feed: videos related to id)
 //   /api/pub?id=...                   -> same shape, via public Piped/Invidious servers queried from the Worker
 //   /api/comments?id=...[&c=token]    -> {comments:[{author,text,likes,when,replies,pinned}],total,next}  (view only)
@@ -72,7 +74,38 @@ async function innertube(endpoint, body, client, ua, tries = 2) {
 const text = (o) => (o && (o.simpleText || (o.runs || []).map((x) => x.text).join(''))) || '';
 const secs = (s) => (s || '').split(':').reverse().reduce((a, v, i) => a + (+v || 0) * 60 ** i, 0);
 
+const TR_CACHE = new Map();
+const xmlText = (s) => String(s || '').replace(/^<!\[CDATA\[|\]\]>$/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").trim();
+async function trending(geo) {
+  geo = /^[A-Za-z]{2}$/.test(geo || '') ? geo.toUpperCase() : 'US';
+  const hit = TR_CACHE.get(geo);
+  if (hit && Date.now() - hit.t < 15 * 60 * 1000) return hit.d;
+  let last;
+  for (const g of geo === 'US' ? ['US'] : [geo, 'US']) {
+    try {
+      const r = await fetch('https://trends.google.com/trending/rss?geo=' + g, { headers: { 'user-agent': 'Mozilla/5.0', accept: 'application/rss+xml, text/xml, */*' }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error('Google Trends answered ' + r.status);
+      const xml = await r.text();
+      const topics = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => ({
+        t: xmlText((m[1].match(/<title>([\s\S]*?)<\/title>/) || [])[1]),
+        traffic: xmlText((m[1].match(/<ht:approx_traffic>([\s\S]*?)<\/ht:approx_traffic>/) || [])[1])
+      })).filter((x) => x.t && x.t.length <= 60);
+      if (!topics.length) throw new Error('empty trending feed');
+      const d = { topics: topics.slice(0, 25), geo: g };
+      TR_CACHE.set(geo, { t: Date.now(), d });
+      return d;
+    } catch (e) { last = e; }
+  }
+  throw last || new Error('trending unavailable');
+}
+
 async function search(q, type) {
+  if (type === 'trend') {
+    // sort by view count + uploaded this week + videos only (protobuf search filter "CAISBAgDEAE=")
+    const d = await innertube('search', { query: q, params: 'CAISBAgDEAE%3D' }, WEB);
+    return parseItems(d).items.filter((i) => i.t === 'v' && !i.short && !i.live && i.dur > 60).slice(0, 40)
+      .map((i) => ({ ...i, thumb: `https://i.ytimg.com/vi/${i.id}/mqdefault.jpg` }));
+  }
   if (type === 'channel') return parseItems(await innertube('search', { query: q, params: 'EgIQAg%3D%3D' }, WEB)).items.filter((i) => i.t === 'c').slice(0, 30);
   // Unfiltered search: videos, channels and a shorts shelf together. Playlists/posts are dropped.
   const d = await innertube('search', { query: q }, WEB);
@@ -885,6 +918,7 @@ const handleObj = {
       if (u.pathname === '/api/ping') return json(200, { ok: true });
       if (u.pathname === '/api/bg-proxy') return await bgProxy(req);
       if (u.pathname === '/api/search') return json(200, await search(u.searchParams.get('q') || '', u.searchParams.get('type') || ''));
+      if (u.pathname === '/api/trending') return json(200, await trending(u.searchParams.get('geo') || ''));
       if (u.pathname === '/api/channel') return json(200, await channelApi(u.searchParams));
       if (u.pathname === '/api/playlist') return json(200, await playlistApi(u.searchParams));
       if (u.pathname === '/api/diag') return json(200, await diag(req, u.searchParams.get('id') || 'HwAPLk_sQ3w'));
