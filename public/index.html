@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#141414">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer">
 <title>PTTube</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
@@ -1039,6 +1044,8 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <small>Segments are marked by volunteers, so not every video has them. When this is on, PTTube asks SponsorBlock using only a short piece of a scrambled (hashed) video ID. Uses SponsorBlock data from <a href="https://sponsor.ajay.app/" target="_blank" rel="noopener">https://sponsor.ajay.app/</a> (CC BY-NC-SA 4.0). Shorts view is not affected.</small>
   <label>Not interested</label>
   <small id="ni_msg"></small><div class="row" style="margin-top:6px"><button id="ni_reset" type="button">Show hidden videos again</button></div>
+  <label>App</label>
+  <small id="pwa_msg"></small><div class="row" style="margin-top:6px"><button id="pwa_install" type="button" hidden>Install PTTube as an app</button></div>
   <label>Chapters</label>
   <label class="chk"><input type="checkbox" id="s_chap"> Show chapters from the video description (seek bar marks, list, [ and ] keys)</label>
   <label>Reliability</label>
@@ -1875,7 +1882,8 @@ async function play(item,fromList,isDefault){
 const lowestMuxed=s=>{const vs=((s&&s.video)||[]).filter(x=>x&&x.url).sort((a,b)=>(a.h||9999)-(b.h||9999));return vs[0]?vs[0].url:''};
 
 /* ---------- quality: muxed files for low heights, video + audio played together above that ---------- */
-const qWant=()=>(+S.q>0?+S.q:720);
+const qSel=()=>(+S.qv>0?+S.qv:0);   // 0 = Auto; S.qv is only set when you pick a quality yourself
+const qWant=()=>qSel()||720;
 const canPlayVid=x=>{try{return !!document.createElement('video').canPlayType(x.mime||'video/mp4')}catch(e){return true}};
 const CODEC_RANK={avc:0,vp9:1,av1:2,other:3};
 function qOptions(s){
@@ -1890,14 +1898,17 @@ function qOptions(s){
 function qChoose(s){
   const o=qOptions(s);if(!o.length)return{o,pick:null};
   let pick;
-  if(S.q==='auto'||!(+S.q>0)){const c=o.filter(x=>x.h<=1080);pick=c.length?c[0]:o[o.length-1]}
-  else pick=o.find(x=>x.h<=+S.q)||o[o.length-1];
+  if(!qSel()){   // Auto: the same single-file stream as before (closest to 720p); two-stream playback only when you pick it
+    const mux=o.filter(x=>x.kind==='mux');
+    const pool=mux.length?mux:o;
+    pick=[...pool].sort((a,b)=>Math.abs(a.h-720)-Math.abs(b.h-720))[0];
+  }else pick=o.find(x=>x.h<=qSel())||o[o.length-1];
   return{o,pick};
 }
 function qFill(o,pick){
   const sel=$('#qual');if(!sel||!o.length)return;
   sel.innerHTML='<option value="auto">Auto</option>'+o.map(x=>`<option value="${x.h}">${x.h}p${x.fps>30?x.fps:''}${x.kind==='dual'?' ⁺':''}</option>`).join('');
-  sel.value=(S.q==='auto'||!(+S.q>0))?'auto':String(pick?pick.h:o[0].h);
+  sel.value=!qSel()?'auto':String(pick?pick.h:o[0].h);
 }
 /* second element that carries the audio when the picture comes from a video-only stream */
 const AUD=new Audio();AUD.preload='auto';AUD.referrerPolicy='no-referrer';
@@ -1931,7 +1942,7 @@ function load(){
   clearMediaWatchdog();
   msg('Connecting to the direct media stream…');
   v.src=src;if(keep&&t)v.addEventListener('loadedmetadata',()=>v.currentTime=t,{once:true});
-  v.playbackRate=+$('#spd').value;if(aurl)dualOn(aurl,keep?t:0);
+  v.playbackRate=+$('#spd').value;if(aurl){dualOn(aurl,keep?t:0);const sid=cur.id;clearTimeout(window._dualWd);window._dualWd=setTimeout(()=>{if(dual&&cur&&cur.id===sid&&v.readyState<3&&!v.error)dualFallback('video-only stream gave no data in 10s, using the standard stream')},10000)}
   armMediaWatchdog('The stream URL was set, but the browser received no playable media data within 15 seconds. This usually means the Worker proxy or YouTube media URL is not delivering the stream.');
   v.play().catch(e => {clearMediaWatchdog();msg(playErrorMessage(e))});
   $('#stage').classList.toggle('music',music);$('#bmode').textContent=music?'Switch to video':'Switch to music';
@@ -1972,7 +1983,7 @@ $('#list').addEventListener('click',e=>{
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;renderList()});
 $('#bmode').onclick=()=>{S.mode=S.mode==='music'?'video':'music';saveS();load()};
 $('#spd').onchange=e=>$('#v').playbackRate=+e.target.value;
-$('#qual').onchange=e=>{S.q=e.target.value;saveS();if(S.mode==='video')load()};
+$('#qual').onchange=e=>{S.qv=e.target.value==='auto'?0:+e.target.value;saveS();if(S.mode==='video')load()};
 $('#bloop').onclick=e=>{const v=$('#v');
 v.loop=!v.loop;e.target.classList.toggle('on',v.loop)};
 $('#bfav').onclick=()=>{if(!cur)return;const i=D.favs.findIndex(f=>f.id===cur.id);i>=0?D.favs.splice(i,1):D.favs.push({id:cur.id,title:cur.title,author:cur.author,cid:cur.cid||'',dur:cur.dur,thumb:cur.thumb});saveD();renderList();$('#bfav').textContent=i>=0?'Save':'Saved ✓'};
@@ -2633,6 +2644,24 @@ $('#s_chap').checked=S.chapters!==false;
 $('#s_chap').onchange=e=>{S.chapters=e.target.checked;saveS();if(S.chapters===false){CHP=[];chapDraw()}else if(cur)chapLoad(cur,cur._s)};
 $('#ni_reset').onclick=()=>{NI.clear();saveNI();niMsg();ptToast('Hidden videos will show up again.')};
 niMsg();
+
+/* ---------- installable app (PWA) ---------- */
+let pwaPrompt=null;
+const pwaStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function pwaMsg(){
+  const m=$('#pwa_msg'),b=$('#pwa_install');if(!m)return;
+  if(pwaStandalone()){m.textContent='Running as an installed app.';b.hidden=true}
+  else if(pwaPrompt){m.textContent='Installs a window of its own with an icon, and the page opens even without a connection (videos still need one).';b.hidden=false}
+  else if(/iphone|ipad|ipod/i.test(navigator.userAgent)){m.textContent='On iPhone or iPad: Share, then Add to Home Screen.';b.hidden=true}
+  else{m.textContent=window.top!==window?'Open PTTube in its own tab (not embedded) to install it.':'Use the install icon in the browser address bar or menu. It only appears on the main PTTube address.';b.hidden=true}
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pwaPrompt=e;pwaMsg()});
+window.addEventListener('appinstalled',()=>{pwaPrompt=null;pwaMsg();ptToast('PTTube installed.')});
+$('#pwa_install').onclick=async()=>{if(!pwaPrompt)return;pwaPrompt.prompt();try{await pwaPrompt.userChoice}catch(e){}pwaPrompt=null;pwaMsg()};
+pwaMsg();
+if('serviceWorker' in navigator&&window.top===window&&/^https?:$/.test(location.protocol)&&!/^(about:|blob:)/.test(location.href)){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+}
 function sbDraw(){
   const bar=$('#pseek'),d=v.duration;bar.querySelectorAll('.sbm').forEach(e=>e.remove());
   if(!isFinite(d)||d<=0)return;
@@ -3344,7 +3373,7 @@ $('#list').addEventListener('click',e=>{
 
 /* ---------- default library video ---------- */
 const DEFAULT_VIDEO='601pow9hoxA';
-applyTheme();$('#qual').value=S.q;renderList();home();
+applyTheme();$('#qual').value=qSel()?String(qSel()):'auto';renderList();home();
 // Refresh public instance candidates in the background; the saved pool remains available if discovery is offline.
 if(S.builtin!==false)refreshPublicInstances(false).catch(e=>console.warn('[PTTube] instance discovery:',conciseError(e)));
 // default video: saved to everyone's library once (no autoplay); removing it later sticks
