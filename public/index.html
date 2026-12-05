@@ -97,7 +97,12 @@ h3{margin:0 0 12px;font:700 15px "Bricolage Grotesque",system-ui;color:var(--mu)
 .cb{padding:10px 12px 8px;flex:1}
 .cb p{margin:0 0 4px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cb small{color:var(--mu)}
-.ca{display:flex;gap:6px;padding:0 10px 10px}
+.ca{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}
+#plbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}#plbar[hidden]{display:none}#plbar b{flex:1;min-width:140px;overflow-wrap:anywhere}
+.plbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 4px}.plbtns input{flex:1;min-width:160px;width:auto}
+.plrow{display:flex;gap:10px;align-items:center;padding:6px;border:1px solid var(--bd,#8884);border-radius:10px;cursor:pointer}.plrow.cur{border-color:var(--ac,#e33);border-width:2px}
+.plrow img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;flex:none}.plrow div{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px}.plrow div b,.plrow div small{display:block}.plrow>span{display:flex;gap:4px}
+#plopts{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto;margin:10px 0}
 .ca button{padding:3px 9px;font-size:13px}
 aside{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:12px;align-self:start;position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto}
 .tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{flex:1;padding:5px}
@@ -936,16 +941,17 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
           <select id="spd" title="Speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select>
           <!-- quality menu hidden until higher resolutions can be played; remove "hidden" to restore --><select id="qual" title="Quality" hidden><option value="1080">1080p</option><option value="720" selected>720p</option><option value="480">480p</option><option value="360">360p</option></select>
           <button id="bloop">Loop</button><button id="bauto" title="When the queue ends, play the first suggestion">Autoplay</button><button id="bpip" title="Picture-in-picture (I)">PiP</button><button id="btheater" title="Theater mode (W)">Theater</button><button id="bcopy" title="Copy video link">Copy link</button><button id="bdesc" title="Show the video description">Description</button><button id="bcmt" title="Show comments (view only)">Comments</button><button id="bmp3" title="Download audio">Get MP3</button><button id="bmp4" title="Download video">Get MP4</button>
-          <button id="bfav">Save</button><button id="bsub" type="button">Subscribe</button><button id="bdl" type="button" title="Keep a copy in this browser so it plays without a connection">Save offline</button>
+          <button id="bfav">Save</button><button id="bplist" type="button">+ Playlist</button><button id="bsub" type="button">Subscribe</button><button id="bdl" type="button" title="Keep a copy in this browser so it plays without a connection">Save offline</button>
           <button id="bprev">Prev</button><button id="bnext">Next</button>
           <select id="sleep" title="Sleep timer"><option value="0">No sleep timer</option><option value="15">Stop in 15 min</option><option value="30">Stop in 30 min</option><option value="60">Stop in 60 min</option></select>
         </div>
       </div>
+      <div id="plbar" hidden><b id="plbname"></b><button type="button" id="plbprev">⏮ Previous</button><button type="button" id="plbnext">Next ⏭</button><button type="button" id="plbshuf">Shuffle</button><button type="button" id="plbrep">Repeat</button><button type="button" id="plbstop" title="Stop following the playlist">×</button></div>
       <div id="msg"></div>
     </div>
     <div id="desc" class="hide"><h3>Description</h3><div id="desctx"></div></div>
     <div id="cmt" class="hide"><h3>Comments <small id="cmtn"></small></h3><div id="cmts"></div><div id="cmtl"></div><button id="cmtm" type="button" style="display:none">Load more</button><small class="cmro">View only</small></div>
-    <div id="htabs" class="htabs hide"><button type="button" data-h="foryou">For you</button><button type="button" data-h="saved">Saved</button><button type="button" data-h="subs">Subscriptions</button><button type="button" data-h="trending">Trending</button></div>
+    <div id="htabs" class="htabs hide"><button type="button" data-h="foryou">For you</button><button type="button" data-h="saved">Saved</button><button type="button" data-h="playlists">Playlists</button><button type="button" data-h="subs">Subscriptions</button><button type="button" data-h="trending">Trending</button></div>
     <div id="trend" class="hide"><div id="trchips" class="tchips"></div><small class="note" id="trnote"></small></div>
     <div id="feedwrap" class="hide"><h3><span id="ft">Up next</span><button id="bfeedref" type="button" title="Fetch fresh suggestions">Refresh</button><button id="btopics" type="button" title="Add or remove the topics PTTube leans toward">Topics</button></h3><div id="feed"></div></div>
     <div id="diagtools" style="padding:14px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
@@ -975,7 +981,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <h2 style="margin-top:0;font-family:'Bricolage Grotesque',system-ui">Settings</h2>
   <label>Theme</label>
   <label class="chk"><input type="checkbox" id="s_legacy"> Use the browser's default video player (legacy)</label>
-  <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option><option value="wii">Wii Channels</option><option value="nes">NES Console</option><option value="gameboy">Game Boy</option><option value="luna">Luna Hills</option><option value="aero">Aero Glass</option><option value="towers">Blue Towers</option><option value="swirl">Dreamcast Swirl</option><option value="c64">C64 Blue</option><option value="platinum">Platinum</option><option value="arcade">Arcade Carpet</option><option value="xbox">Xbox 2001</option><option value="jolly">Frutiger Jolly</option><option value="eclipse">Eclipse</option><option value="ironman">Iron Man</option><option value="parappa">PaRappa Pop</option><option value="spidey">Spider-Man</option><option value="astro">Astro Bot</option><option value="mario">Super Mario</option><option value="ps1">PlayStation 1994</option><option value="action">Action Movie</option><option value="pencil">Paper and Pencil<option value="gamecube">GameCube Indigo<option value="n64">N64 Primary<option value="snes">Super Famicom Grey<option value="genesis">Mega Drive Night<option value="xmb">Cross Media Wave<option value="x360">Blades Dashboard<option value="win95">Teal Desktop 95<option value="sys7">Monochrome Desktop<option value="amiga">Workbench Blue<option value="tron">Grid Legacy<option value="replicant">Neon Rain City<option value="lcars">Starship Console<option value="pokedex">Pocket Monster Dex<option value="hyrule">Hyrule Parchment<option value="blocks">Blocky Overworld<option value="halo">Ring World<option value="pipboy">Vault Terminal<option value="aperture">Test Chamber<option value="sonic">Green Hill Zone<option value="persona">Phantom Calling Card</option></select>
+  <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option><option value="wii">Wii Channels</option><option value="nes">NES Console</option><option value="gameboy">Game Boy</option><option value="luna">Luna Hills</option><option value="aero">Aero Glass</option><option value="towers">Blue Towers</option><option value="swirl">Dreamcast Swirl</option><option value="c64">C64 Blue</option><option value="platinum">Platinum</option><option value="arcade">Arcade Carpet</option><option value="xbox">Xbox 2001</option><option value="jolly">Frutiger Jolly</option><option value="eclipse">Eclipse</option><option value="ironman">Iron Man</option><option value="parappa">PaRappa Pop</option><option value="spidey">Spider-Man</option><option value="astro">Astro Bot</option><option value="mario">Super Mario</option><option value="ps1">PlayStation 1994</option><option value="action">Action Movie</option><option value="pencil">Paper and Pencil<option value="gamecube">GameCube Indigo<option value="n64">N64 Primary<option value="snes">Super Famicom Grey<option value="genesis">Mega Drive Night<option value="xmb">Cross Media Wave<option value="x360">Blades Dashboard<option value="win95">Teal Desktop 95<option value="sys7">Monochrome Desktop<option value="amiga">Workbench Blue<option value="tron">Grid Legacy<option value="replicant">Neon Rain City<option value="lcars">Starship Console<option value="pokedex">Pocket Monster Dex<option value="hyrule">Hyrule Parchment<option value="blocks">Blocky Overworld<option value="halo">Ring World<option value="pipboy">Vault Terminal<option value="aperture">Test Chamber<option value="sonic">Green Hill Zone<option value="persona">Phantom Calling Card</option><option value="cottoncandy">Cotton Candy</option><option value="tropical">Tropical</option><option value="flannel">Flannel</option><option value="dvd">DVD Video</option><option value="ferrari">Ferrari (Style)</option><option value="porsche">Porsche (Style)</option><option value="mclaren">McLaren (Style)</option></select>
   <div class="row" style="margin-top:8px"><button type="button" id="s_fs">Fullscreen</button></div><small id="s_fsmsg"></small>
   <label>SponsorSkip</label>
   <label class="chk"><input type="checkbox" id="s_sb"> Skip sponsor segments automatically</label>
@@ -1059,6 +1065,9 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <div class="row" style="margin-top:14px"><button id="tclose" type="button">Done</button></div>
 </dialog>
 <div id="fakecrash"></div>
+<dialog id="pldlg"><h3 style="margin:0 0 6px">Add to playlist</h3><small id="plwhat"></small><div id="plopts"></div>
+  <form id="plmake" class="plbtns"><input id="plnew" maxlength="80" placeholder="New playlist name" aria-label="New playlist name"><button class="pri">Create and add</button></form>
+  <div style="text-align:right"><button type="button" id="plclose">Done</button></div></dialog>
 <dialog id="khelp"><h3 style="margin:0 0 10px">Keyboard shortcuts</h3><table>
 <tr><td><kbd>Space</kbd> / <kbd>K</kbd></td><td>Play / pause (hold Space for 2× speed)</td></tr>
 <tr><td><kbd>C</kbd></td><td>Subtitles on / off (when available)</td></tr>
@@ -1084,7 +1093,7 @@ const DEF={theme:'cruiser',mode:'video',q:'720',
  piped:['https://pipedapi.kavin.rocks','https://pipedapi-libre.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.private.coffee','https://pipedapi.drgns.space','https://pipedapi.ducks.party','https://piped-api.codespace.cz','https://pipedapi.reallyaweso.me','https://piapi.ggtyler.dev','https://pipedapi.nosebs.ru','https://api.piped.yt'],
  inv:['https://inv.nadeko.net','https://invidious.nerdvpn.de','https://yt.chocolatemoo53.com','https://invidious.tiekoetter.com'],custom:'',server:'',token:'',fallback:true,pot:true,builtin:true,
  edu:{on:false,shorts:false,only:false,block:'',allow:'',max:0,pin:''}};
-let S, D={queue:[],history:[],favs:[],subs:[],dl:[]};
+let S, D={queue:[],history:[],favs:[],subs:[],dl:[],pl:[]};
 try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('pt_s')||'{}'));S.edu=Object.assign({},DEF.edu,S.edu)}catch(e){S=structuredClone(DEF)}
 if(window.PT_TOKEN&&!S.token)S.token=window.PT_TOKEN;
 try{D=Object.assign(D,JSON.parse(localStorage.getItem('pt_d')||'{}'))}catch(e){}
@@ -1675,7 +1684,7 @@ function renderFeed(items,title){
   $('#ft').textContent=title;
   $('#feed').innerHTML=vis.map((i,n)=>`<div class="card" data-n="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(thumb(i.id))}" alt=""><span>${fmt(i.dur)}</span></div>
     <div class="cb"><p>${esc(i.title)}</p><small class="${i.author?'ch':''}" data-cid="${esc(i.cid||'')}" data-cn="${esc(i.author||'')}">${esc(i.author)}</small></div>
-    <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button></div></div>`).join('');
+    <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button><button data-a="p" data-n="${n}">+ Playlist</button></div></div>`).join('');
 }
 // Mix the suggestions from your recent videos (newest first, round-robin), hiding anything already watched or queued.
 function forYou(){
@@ -1740,7 +1749,7 @@ function renderGrid(items,title){
   results=vis;
   $('#grid').innerHTML=vis.map((i,n)=>`<div class="card" data-n="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(i.thumb||thumb(i.id))}" alt=""><span>${fmt(i.dur)}</span></div>
     <div class="cb"><p>${esc(i.title)}</p><small class="${i.author?'ch':''}" data-cid="${esc(i.cid||'')}" data-cn="${esc(i.author||'')}">${esc(i.author)}</small></div>
-    <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button></div></div>`).join('')
+    <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button><button data-a="p" data-n="${n}">+ Playlist</button></div></div>`).join('')
     +(hidden?`<div class="empty" style="grid-column:1/-1">${hidden} result${hidden>1?'s':''} hidden by the classroom filter.</div>`:'')
     ||'<div class="empty" style="grid-column:1/-1">No results.</div>';
 }
@@ -1749,6 +1758,7 @@ async function doSearch(v){
   const cr=chanRef(v);if(cr){leaveHome();hideStage();return openChan(cr)}
   leaveHome();closeChan();hideStage();
   const id=idFrom(v);if(id)return play({id,title:'',author:'',dur:0});
+  if(/youtube\.com\/playlist\?/.test(v)&&plLinkId(v)){homeTab('playlists');return plOpenYt(plLinkId(v))}
   intBump({title:v,author:''},1.5);
   $('#gt').textContent='Searching…';$('#grid').innerHTML='<div class="spin" style="grid-column:1/-1">Asking the built-in server…</div>';
   try{renderMixed(await search(v),`Results for “${v}”`,false,true)}
@@ -1779,6 +1789,7 @@ async function play(item,fromList,isDefault){
   else if(!isDefault&&S.shortsView!==false&&isShortItem(item)&&VID.test(item.id||'')&&!blocked(item)&&!(S.edu.on&&S.edu.shorts)){openShorts(item);return}
   const pre=blocked(item);if(pre&&item.title){msg('Blocked: '+pre);$('#stage').classList.remove('hide');return}
   cur=item;msg('');$('#stage').classList.remove('hide');
+  if(PC&&item.id!==PC.at)PC=null;plBar();
   $('#t').textContent=item.title||'Loading…';setBy(item);
   $('#art').src=thumb(item.id);document.title='PTTube';
   let s;
@@ -1831,8 +1842,8 @@ function load(){
   $('#bfav').textContent=D.favs.some(f=>f.id===cur.id)?'Saved ✓':'Save';syncSub();syncDl();
 }
 const idx=()=>D.queue.findIndex(q=>cur&&q.id===cur.id);
-function next(){const i=idx();if(i>=0&&D.queue[i+1])return play(D.queue[i+1]);if(i<0&&D.queue[0])return play(D.queue[0])}
-function prev(){const i=idx();if(i>0)play(D.queue[i-1]);else $('#v').currentTime=0}
+function next(){if(plStep(1))return true;const i=idx();if(i>=0&&D.queue[i+1])return play(D.queue[i+1]);if(i<0&&D.queue[0])return play(D.queue[0])}
+function prev(){if(plStep(-1))return;const i=idx();if(i>0)play(D.queue[i-1]);else $('#v').currentTime=0}
 function addTo(list,item){if(!D[list].some(x=>x.id===item.id)){intBump(item,list==='favs'?2:1.2);D[list].push({id:item.id,title:item.title,author:item.author,cid:item.cid||'',dur:item.dur,thumb:item.thumb});saveD()}renderList()}
 
 /* ---------- events ---------- */
@@ -1844,6 +1855,7 @@ $('#grid').addEventListener('click',e=>{
   const a=e.target.dataset.a;
   if(a==='q'){addTo('queue',i);e.stopPropagation();return}
   if(a==='f'){addTo('favs',i);e.stopPropagation();return}
+  if(a==='p'){plChoose(i);e.stopPropagation();return}
   play(i);scrollTo({top:0,behavior:'smooth'});
 });
 $('#feed').addEventListener('click',e=>{
@@ -1851,6 +1863,7 @@ $('#feed').addEventListener('click',e=>{
   const a=e.target.dataset.a;
   if(a==='q'){addTo('queue',i);e.stopPropagation();return}
   if(a==='f'){addTo('favs',i);e.stopPropagation();return}
+  if(a==='p'){plChoose(i);e.stopPropagation();return}
   play({...i,thumb:thumb(i.id)});scrollTo({top:0,behavior:'smooth'});
 });
 $('#bfeedref').onclick=()=>{const it=cur||D.history[0];if(!it)return;try{localStorage.setItem('pt_feed',JSON.stringify(loadPool().filter(e=>e.src!==it.id)))}catch(e){}loadFeed(it,null)};
@@ -1954,7 +1967,7 @@ function mixCard(i,n){
   if(i.t==='p')return `<div class="card" data-n="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(i.thumb||'')}" alt=""><span>${esc(i.count||'')}</span></div><div class="cb"><p>${esc(i.title)}</p><small>Playlist</small></div></div>`;
   return `<div class="card" data-n="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(thumb(i.id))}" alt=""><span>${i.live?'LIVE':i.short&&!i.dur?'SHORT':fmt(i.dur)}</span></div>
     <div class="cb"><p>${esc(i.title)}</p><small class="${i.author?'ch':''}" data-cid="${esc(i.cid||'')}" data-cn="${esc(i.author||'')}">${esc(i.author)}</small>${i.meta?`<small style="display:block">${esc(i.meta)}</small>`:''}</div>
-    <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button></div></div>`;
+    <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button><button data-a="p" data-n="${n}">+ Playlist</button></div></div>`;
 }
 function renderMixed(items,title,more,group){
   $('#gt').textContent=title;
@@ -1994,7 +2007,7 @@ function drawChan(){
    `<div class="chban" ${f.banner?`style="background-image:url('${esc(f.banner)}')"`:''}></div>
     <div class="chmeta">${f.avatar?`<img referrerpolicy="no-referrer" src="${esc(f.avatar)}" alt="">`:''}
       <div><h2>${esc(f.title||'Channel')}</h2><div class="chsub">${esc([f.handle,f.subs,f.videos].filter(Boolean).join(' · '))}</div></div>
-      <div class="sp"><button id="chback" type="button">← Back</button><button id="chall" type="button" title="Add every video shown to the queue">Queue all shown</button><button id="chsub" type="button">${subLabel()}</button></div></div>
+      <div class="sp"><button id="chback" type="button">← Back</button>${c.pl?'<button id="chpl" type="button">Play or save playlist</button>':''}<button id="chall" type="button" title="Add every video shown to the queue">Queue all shown</button><button id="chsub" type="button">${subLabel()}</button></div></div>
     <div class="chtabs">${tabs.map(t=>`<button type="button" data-ct="${esc(t.key)}" class="${c.tab===t.key&&!c.pl?'on':''}">${esc(t.title||TAB_NAMES[t.key]||t.key)}</button>`).join('')}<button type="button" data-ct="about" class="${c.tab==='about'&&!c.pl?'on':''}">About</button></div>
     <div class="chbar"><input id="chsearch" type="search" placeholder="Search this channel" value="${esc(c.q)}" autocomplete="off"><button id="chgo" type="button">Search</button></div>
     ${c.sorts.length&&!c.pl&&c.tab!=='search'?`<div class="chsorts">${c.sorts.map((s,n)=>`<button type="button" data-cs="${n}" class="${c.sort===s.label?'on':''}">${esc(s.label)}</button>`).join('')}</div>`:''}`;
@@ -2103,6 +2116,7 @@ document.addEventListener('click',e=>{
 $('#chan').addEventListener('click',e=>{
   const c=CH;if(!c)return;const t=e.target;
   if(t.id==='chback'){if(c.pl){c.pl=null;drawChan();renderChanGrid()}else closeChan(true);return}
+  if(t.id==='chpl'&&c.pl){const{id,title}=c.pl;homeTab('playlists');plOpenYt(id,title);return}
   if(t.id==='chall'){(c.pl?c.pl.items:c.items).filter(i=>i.t==='v'&&!blocked(i)).forEach(i=>addTo('queue',i));return}
   if(t.id==='chgo'){const v=$('#chsearch').value.trim();c.pl=null;c.q=v;c.tab=v?'search':'videos';c.sort='';c.items=[];c.next='';drawChan();chanLoad();return}
   if(t.dataset.ct){c.pl=null;c.q='';c.tab=t.dataset.ct;c.sort='';c.items=[];c.next='';
@@ -2159,6 +2173,8 @@ function homeTab(name){
     if(D.favs.length)renderGrid(D.favs,'Your saved videos');
     else{results=[];$('#gt').textContent='Your saved videos';$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">Nothing saved yet. Use Save on any video and it will show up here.</div>'}
     $('#feedwrap').classList.add('hide');
+  }else if(name==='playlists'){
+    $('#feedwrap').classList.add('hide');plShowTab();
   }else if(name==='subs'){
     $('#feedwrap').classList.add('hide');showSubs(window.ptForce);window.ptForce=false;
   }else if(name==='foryou'){
@@ -2303,9 +2319,9 @@ $('#diagtools').style.display='flex';
 
 
 /* ---------- themes, shortcuts and quality-of-life ---------- */
-const THEMES=['dark','dark-depth','light','light-depth','midnight','paper','sakura','terminal','dusk','cruiser','synthwave','ocean','nord','forest','amber','crimson','oled','leather','woody','wii','nes','gameboy','luna','aero','towers','swirl','c64','platinum','arcade','xbox','jolly','eclipse','ironman','parappa','spidey','astro','mario','ps1','action','pencil','gamecube','n64','snes','genesis','xmb','x360','win95','sys7','amiga','tron','replicant','lcars','pokedex','hyrule','blocks','halo','pipboy','aperture','sonic','persona'];
+const THEMES=['dark','dark-depth','light','light-depth','midnight','paper','sakura','terminal','dusk','cruiser','synthwave','ocean','nord','forest','amber','crimson','oled','leather','woody','wii','nes','gameboy','luna','aero','towers','swirl','c64','platinum','arcade','xbox','jolly','eclipse','ironman','parappa','spidey','astro','mario','ps1','action','pencil','gamecube','n64','snes','genesis','xmb','x360','win95','sys7','amiga','tron','replicant','lcars','pokedex','hyrule','blocks','halo','pipboy','aperture','sonic','persona','cottoncandy','tropical','flannel','dvd','ferrari','porsche','mclaren'];
 function cycleTheme(){const i=THEMES.indexOf(S.theme);S.theme=THEMES[(i+1)%THEMES.length];saveS();applyTheme();$('#s_theme').value=S.theme;
-  const n=({wii:'Wii Channels',nes:'NES Console',gameboy:'Game Boy',luna:'Luna Hills',aero:'Aero Glass',towers:'Blue Towers',swirl:'Dreamcast Swirl',c64:'C64 Blue',platinum:'Platinum',arcade:'Arcade Carpet',xbox:'Xbox 2001',jolly:'Frutiger Jolly',eclipse:'Eclipse',ironman:'Iron Man',parappa:'PaRappa Pop',spidey:'Spider-Man',astro:'Astro Bot',mario:'Super Mario',ps1:'PlayStation 1994',action:'Action Movie',pencil:'Paper and Pencil',gamecube:'GameCube Indigo',n64:'N64 Primary',snes:'Super Famicom Grey',genesis:'Mega Drive Night',xmb:'Cross Media Wave',x360:'Blades Dashboard',win95:'Teal Desktop 95',sys7:'Monochrome Desktop',amiga:'Workbench Blue',tron:'Grid Legacy',replicant:'Neon Rain City',lcars:'Starship Console',pokedex:'Pocket Monster Dex',hyrule:'Hyrule Parchment',blocks:'Blocky Overworld',halo:'Ring World',pipboy:'Vault Terminal',aperture:'Test Chamber',sonic:'Green Hill Zone',persona:'Phantom Calling Card'})[S.theme]||S.theme.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');$('#btheme').title='Theme: '+n+' (T to switch)';$('#shield').textContent='theme: '+n;setTimeout(applyTheme,1500)}
+  const n=({cottoncandy:'Cotton Candy',tropical:'Tropical',flannel:'Flannel',dvd:'DVD Video',ferrari:'Ferrari (Style)',porsche:'Porsche (Style)',mclaren:'McLaren (Style)',wii:'Wii Channels',nes:'NES Console',gameboy:'Game Boy',luna:'Luna Hills',aero:'Aero Glass',towers:'Blue Towers',swirl:'Dreamcast Swirl',c64:'C64 Blue',platinum:'Platinum',arcade:'Arcade Carpet',xbox:'Xbox 2001',jolly:'Frutiger Jolly',eclipse:'Eclipse',ironman:'Iron Man',parappa:'PaRappa Pop',spidey:'Spider-Man',astro:'Astro Bot',mario:'Super Mario',ps1:'PlayStation 1994',action:'Action Movie',pencil:'Paper and Pencil',gamecube:'GameCube Indigo',n64:'N64 Primary',snes:'Super Famicom Grey',genesis:'Mega Drive Night',xmb:'Cross Media Wave',x360:'Blades Dashboard',win95:'Teal Desktop 95',sys7:'Monochrome Desktop',amiga:'Workbench Blue',tron:'Grid Legacy',replicant:'Neon Rain City',lcars:'Starship Console',pokedex:'Pocket Monster Dex',hyrule:'Hyrule Parchment',blocks:'Blocky Overworld',halo:'Ring World',pipboy:'Vault Terminal',aperture:'Test Chamber',sonic:'Green Hill Zone',persona:'Phantom Calling Card'})[S.theme]||S.theme.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');$('#btheme').title='Theme: '+n+' (T to switch)';$('#shield').textContent='theme: '+n;setTimeout(applyTheme,1500)}
 $('#btheme').onclick=cycleTheme;
 
 // resume where you left off
@@ -2489,6 +2505,222 @@ v.addEventListener('loadstart',()=>{const id=(cur&&cur.id)||'';if(id!==SB.id){SB
 v.addEventListener('emptied',()=>{if(!v.getAttribute('src')){SB.id='';SB.segs=[];sbHide();sbDraw()}});
 v.addEventListener('durationchange',sbDraw);
 ['timeupdate','playing','seeked'].forEach(n=>v.addEventListener(n,sbCheck));
+
+/* ---------- playlists: your own (saved in this browser) + YouTube's ---------- */
+var PC=null; // what is playing from a playlist: {pl, at, order, shuffle, repeat}
+const PL_MAX=500;
+const plSlim=i=>({id:i.id,title:i.title||'',author:i.author||'',cid:i.cid||'',dur:+i.dur||0});
+const plFind=id=>D.pl.find(p=>p.id===id);
+const plStore=()=>{try{localStorage.setItem('pt_d',JSON.stringify(D));return true}catch(e){alert('This browser is out of storage, so the playlist change was not saved.');return false}};
+function plNew(name,items,src){
+  const seen=new Set(),list=(items||[]).filter(i=>i&&VID.test(i.id||'')&&!seen.has(i.id)&&seen.add(i.id)).slice(0,PL_MAX).map(plSlim);
+  const p={id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:String(name||'').trim().slice(0,80)||'Playlist '+(D.pl.length+1),items:list,src:src||''};
+  D.pl.unshift(p);plStore();return p;
+}
+const plShuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function plOrder(){
+  const ids=PC.pl.items.map(i=>i.id);if(!PC.shuffle)return ids;
+  PC.order=PC.order.filter(id=>ids.includes(id)).concat(ids.filter(id=>!PC.order.includes(id)));return PC.order;
+}
+/* the item dir steps away from the current one, skipping anything the classroom filter blocks */
+function plPeek(dir){
+  if(!PC||!cur||cur.id!==PC.at)return null;
+  const order=plOrder();let n=order.indexOf(PC.at);
+  if(n<0)n=dir>0?Math.min(PC.pos,order.length)-1:Math.min(PC.pos,order.length); // current video was removed from the list
+  for(let k=0;k<order.length;k++){
+    n+=dir;
+    if(n<0||n>=order.length){if(!PC.repeat||!order.length)return null;n=(n+order.length)%order.length}
+    const i=PC.pl.items.find(x=>x.id===order[n]);if(i&&!blocked(i))return i;
+  }
+  return null;
+}
+function plPlayItem(i){
+  PC.at=i.id;PC.pos=plOrder().indexOf(i.id);
+  play({...i,thumb:thumb(i.id),_full:true});plBar();plMark();
+}
+/* returns true when the playlist handles next/previous, so the queue and autoplay stay out of it */
+function plStep(dir){
+  if(!PC||!cur||cur.id!==PC.at)return false;
+  const i=plPeek(dir);
+  if(i)plPlayItem(i);else if(dir>0)msg('End of playlist.');else $('#v').currentTime=0;
+  return true;
+}
+function plStart(pl,startId,shuffle){
+  const ok=pl.items.filter(i=>!blocked(i));
+  if(!ok.length){alert(pl.items.length?'The classroom filter blocks everything in this playlist.':'This playlist is empty.');return}
+  PC={pl,at:'',pos:0,order:shuffle?plShuffled(pl.items.map(i=>i.id)):[],shuffle:!!shuffle,repeat:false};
+  const first=startId?ok.find(i=>i.id===startId):shuffle?plOrder().map(id=>ok.find(i=>i.id===id)).find(Boolean):ok[0];
+  if(first){plPlayItem(first);scrollTo({top:0,behavior:'smooth'})}
+}
+function plBar(){
+  const b=$('#plbar');b.hidden=!PC;if(!PC)return;
+  const n=plOrder().indexOf(PC.at);
+  $('#plbname').textContent=PC.pl.name+(n>=0?' · '+(n+1)+' of '+PC.pl.items.length:'');
+  $('#plbshuf').classList.toggle('on',PC.shuffle);$('#plbrep').classList.toggle('on',PC.repeat);
+}
+const plMark=()=>document.querySelectorAll('#grid .plrow').forEach(r=>r.classList.toggle('cur',!!cur&&r.dataset.id===cur.id));
+$('#plbar').onclick=e=>{
+  const id=e.target.id;if(!PC)return;
+  if(id==='plbprev')plStep(-1);else if(id==='plbnext')plStep(1);
+  else if(id==='plbshuf'){PC.shuffle=!PC.shuffle;PC.order=PC.shuffle?[PC.at,...plShuffled(PC.pl.items.map(i=>i.id).filter(x=>x!==PC.at))]:[];plBar()}
+  else if(id==='plbrep'){PC.repeat=!PC.repeat;plBar()}
+  else if(id==='plbstop'){PC=null;plBar()}
+};
+
+/* ---- add to playlist ---- */
+let plPick=null;
+function plChoose(item){if(!item||!VID.test(item.id||''))return;plPick=plSlim(item);$('#plnew').value='';plDraw();$('#pldlg').showModal()}
+function plDraw(){
+  $('#plwhat').textContent=plPick.title||plPick.id;
+  $('#plopts').innerHTML=D.pl.length?D.pl.map(p=>{const has=p.items.some(i=>i.id===plPick.id);
+    return`<button type="button" data-id="${esc(p.id)}" aria-pressed="${has}" class="${has?'on':''}">${has?'✓ ':''}${esc(p.name)} (${p.items.length})</button>`}).join(''):'<small>No playlists yet. Name one below.</small>';
+}
+$('#plopts').onclick=e=>{
+  const p=e.target.dataset.id&&plFind(e.target.dataset.id);if(!p)return;
+  const n=p.items.findIndex(i=>i.id===plPick.id);
+  if(n>=0)p.items.splice(n,1);else{if(p.items.length>=PL_MAX){alert('A playlist holds up to '+PL_MAX+' videos.');return}p.items.push(plPick);intBump(plPick,1.5)}
+  plStore();plDraw();plRefresh();plBar();
+};
+$('#plmake').onsubmit=e=>{e.preventDefault();const name=$('#plnew').value.trim();if(!name)return;plNew(name,[plPick]);$('#plnew').value='';plDraw();plRefresh()};
+$('#plclose').onclick=()=>$('#pldlg').close();
+$('#bplist').onclick=()=>plChoose(cur);
+
+/* ---- the Playlists tab ---- */
+let PV={view:'home',id:'',mine:'',q:'',found:null,yt:null,busy:false,note:''};
+const plShown=()=>!!document.querySelector('#grid [data-plv]');
+function plRefresh(){if(plShown()&&PV.view!=='yt')plRender()}
+function plShowTab(){PV.view='home';results=[];plRender()}
+const plWide=h=>`<div data-plv style="grid-column:1/-1">${h}</div>`;
+const plCard=(attr,img,badge,name,sub,btns)=>`<div class="card" ${attr}><div class="th">${img?`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(img)}" alt="">`:''}<span>${esc(badge)}</span></div><div class="cb"><p>${esc(name)}</p><small>${esc(sub)}</small></div><div class="ca">${btns}</div></div>`;
+const plRows=(items,mine)=>items.map(i=>`<div class="plrow ${cur&&cur.id===i.id?'cur':''}" data-id="${esc(i.id)}" style="grid-column:1/-1">
+  <img loading="lazy" referrerpolicy="no-referrer" src="${esc(thumb(i.id))}" alt=""><div><b>${esc(i.title)}</b><small>${esc(i.author||'')}${i.dur?' · '+fmt(i.dur):''}</small></div>
+  <span>${mine?'<button type="button" data-k="up" title="Move up">↑</button><button type="button" data-k="down" title="Move down">↓</button><button type="button" data-k="del" title="Remove from playlist">×</button>':'<button type="button" data-k="add">+ Playlist</button>'}</span></div>`).join('');
+const plHiddenNote=n=>n?`<div class="empty" style="grid-column:1/-1">${n} hidden by the classroom filter.</div>`:'';
+function plMineCards(){
+  const f=PV.mine.toLowerCase();
+  const list=D.pl.filter(p=>!f||p.name.toLowerCase().includes(f)||p.items.some(i=>(i.title+' '+i.author).toLowerCase().includes(f)));
+  if(!list.length)return`<div class="empty" style="grid-column:1/-1">${D.pl.length?'None of your playlists match.':'You have no playlists yet. Create one above, or use + Playlist on any video.'}</div>`;
+  return list.map(p=>{const first=p.items.find(i=>!blocked(i));
+    return plCard(`data-k="open" data-id="${esc(p.id)}"`,first?thumb(first.id):'',p.items.length+' videos',p.name,p.src?'Copied from YouTube':'Your playlist',
+      '<button type="button" data-k="playp">▶ Play</button><button type="button" data-k="ren">Rename</button><button type="button" data-k="rm">Delete</button>')}).join('');
+}
+function plFoundCards(){
+  if(PV.note)return`<div class="empty" style="grid-column:1/-1">${esc(PV.note)}</div>`;
+  if(!PV.found)return'';
+  const ok=PV.found.filter(p=>!blocked({title:p.title,author:p.author}));
+  return(ok.map(p=>plCard(`data-k="ytopen" data-id="${esc(p.id)}"`,p.thumb,p.count||'',p.title,p.author||'YouTube playlist','<button type="button" data-k="ytopen">View</button>')).join('')
+    ||'<div class="empty" style="grid-column:1/-1">No playlists found.</div>')+plHiddenNote(PV.found.length-ok.length);
+}
+function plRender(){
+  const g=$('#grid');
+  if(PV.view==='mine'){
+    const p=plFind(PV.id);if(!p){PV.view='home';return plRender()}
+    const vis=p.items.filter(i=>!blocked(i));$('#gt').textContent=p.name;
+    g.innerHTML=plWide(`<div class="plbtns"><button type="button" data-k="back">← All playlists</button><button type="button" class="pri" data-k="playall">▶ Play all</button><button type="button" data-k="shuffle">Shuffle</button></div>`)
+      +(plRows(vis,true)||'<div class="empty" style="grid-column:1/-1">Nothing here yet. Use + Playlist on any video.</div>')+plHiddenNote(p.items.length-vis.length);
+  }else if(PV.view==='yt'){
+    const y=PV.yt,vis=y.items.filter(i=>!blocked(i));$('#gt').textContent=y.title||'YouTube playlist';
+    const off=PV.busy||!y.items.length?'disabled':'';
+    g.innerHTML=plWide(`<div class="plbtns"><button type="button" data-k="back">← Back</button><button type="button" class="pri" data-k="ytplay" ${off}>▶ Play all</button><button type="button" data-k="ytsave" ${off}>Save to my playlists</button><small>${esc(y.status||'')}</small></div>`)
+      +plRows(vis,false)+(PV.busy&&!y.items.length?'<div class="spin" style="grid-column:1/-1">Loading playlist…</div>':'')+plHiddenNote(y.items.length-vis.length)
+      +(y.next&&!PV.busy?plWide('<div style="text-align:center"><button type="button" data-k="ytmore">Load more</button></div>'):'');
+  }else{
+    $('#gt').textContent='Playlists';
+    g.innerHTML=plWide(`<form class="plbtns" data-f="new"><input name="v" maxlength="80" placeholder="New playlist name" aria-label="New playlist name"><button class="pri">Create</button>${D.queue.length?'<button type="button" data-k="fromq">Save queue as playlist</button>':''}</form>
+      <h4 class="grp">My playlists</h4>${D.pl.length?`<div class="plbtns"><input type="search" id="plmine" placeholder="Search my playlists" aria-label="Search my playlists" value="${esc(PV.mine)}"></div>`:''}`)
+      +`<div id="plmygrid" style="display:contents">${plMineCards()}</div>`
+      +plWide(`<h4 class="grp">Find playlists on YouTube</h4><form class="plbtns" data-f="find"><input name="v" type="search" placeholder="Search, or paste a playlist link" aria-label="Search YouTube playlists" value="${esc(PV.q)}"><button class="pri">Search</button></form>`)
+      +plFoundCards();
+  }
+}
+async function plSearch(q){
+  let err=null,own=null;
+  if(S.builtin!==false){try{own=(await jget(api('search',{q,type:'playlist'}),15000)).filter(i=>i.t==='p');if(own.length)return own}catch(e){err=e}}
+  if(S.fallback){
+    try{return await firstOk(pub(S.piped),async b=>{
+      const d=await jget(`${b}/search?q=${encodeURIComponent(q)}&filter=playlists`);
+      const r=d.items.map(i=>({t:'p',id:(String(i.url||'').match(/list=([\w-]+)/)||[])[1],title:i.name,author:i.uploaderName||'',count:i.videos>0?i.videos+' videos':'',thumb:i.thumbnail||''})).filter(i=>i.id);
+      if(!r.length)throw new Error('none');return r})}
+    catch(e){try{return await firstOk(pub(S.inv),async b=>{
+      const d=await jget(`${b}/api/v1/search?q=${encodeURIComponent(q)}&type=playlist`);
+      return d.filter(i=>i.playlistId).map(i=>({t:'p',id:i.playlistId,title:i.title,author:i.author||'',count:i.videoCount?i.videoCount+' videos':'',thumb:i.playlistThumbnail||''}))})}catch(e2){err=err||e2}}
+  }
+  if(err)throw err;
+  if(S.builtin===false&&!S.fallback)throw noBuiltin();
+  return own||[];
+}
+async function plPage(id,next){
+  const q={id};if(next)q.c=next;
+  try{if(S.builtin===false)throw new Error('off');return await jget(api('playlist',q),25000)}
+  catch(e){
+    if(!S.fallback)throw S.builtin===false?noBuiltin():e;
+    return await firstOk(pub(S.inv),async b=>{
+      const r=await jget(`${b}/api/v1/playlists/${encodeURIComponent(id)}${next?'?page='+next:''}`,15000);
+      return{title:r.title,items:(r.videos||[]).map(v=>({id:v.videoId,title:v.title,author:v.author||'',cid:v.authorId||'',dur:v.lengthSeconds||0})),next:(r.videos||[]).length>=100?String((+next||1)+1):''}});
+  }
+}
+async function plMore(y){
+  const d=await plPage(y.id,y.next),seen=new Set(y.items.map(i=>i.id));
+  const add=(d.items||[]).filter(i=>VID.test(i.id||'')&&!seen.has(i.id)&&seen.add(i.id)).map(plSlim);
+  y.items=y.items.concat(add);y.next=add.length?d.next||'':'';if(!y.title&&d.title)y.title=d.title;
+}
+/* load further pages before playing or copying a whole playlist */
+async function plAll(y){while(y.next&&y.items.length<PL_MAX){y.status='Loading all videos… '+y.items.length;if(PV.yt===y&&plShown())plRender();await plMore(y)}y.status=''}
+async function plWork(y,fn){
+  if(PV.busy)return;PV.busy=true;y.status='';if(PV.yt===y&&plShown())plRender();
+  let done=null;
+  try{done=await fn()}catch(e){y.status='Could not load: '+conciseError(e)}
+  PV.busy=false;
+  if(PV.yt===y&&plShown()){plRender();if(done)done()}
+}
+function plOpenYt(id,title){
+  const y={id,title:title||'',items:[],next:'',status:''};PV.view='yt';PV.yt=y;PV.busy=false;results=[];
+  plWork(y,async()=>{await plMore(y);if(!y.items.length)y.status='This playlist is empty or private.'});
+}
+const plLinkId=t=>(String(t).match(/(?:youtube\.com\/\S*[?&]list=|^)((?:PL|OLAK5uy_|UU|FL)[\w-]{10,})/)||[])[1]||'';
+async function plFindRun(q){
+  const link=plLinkId(q);if(link){plOpenYt(link);return}
+  PV.q=q;PV.found=null;PV.note='Searching playlists…';plRender();
+  try{const r=await plSearch(q);if(PV.q!==q)return;PV.found=r.filter(p=>p.id&&!p.id.startsWith('RD'));
+    PV.note=r.length?'':'No playlists found. If you just updated PTTube, make sure the new worker.js is deployed.'}
+  catch(e){if(PV.q!==q)return;PV.note='Playlist search failed: '+conciseError(e)}
+  if(plShown()&&PV.view==='home')plRender();
+}
+$('#grid').addEventListener('submit',e=>{
+  const f=e.target.dataset.f;if(!f)return;e.preventDefault();const v=e.target.elements.v.value.trim();if(!v)return;
+  if(f==='new'){PV.view='mine';PV.id=plNew(v).id;plRender()}else plFindRun(v);
+});
+$('#grid').addEventListener('input',e=>{if(e.target.id==='plmine'){PV.mine=e.target.value;$('#plmygrid').innerHTML=plMineCards()}});
+$('#grid').addEventListener('click',e=>{
+  if(!plShown())return;
+  const el=e.target.closest('[data-k]'),row=e.target.closest('.plrow'),card=e.target.closest('.card[data-id]');
+  const k=el?el.dataset.k:row?'row':'',id=row?row.dataset.id:card?card.dataset.id:'';
+  if(!k)return;
+  const p=plFind(PV.view==='mine'?PV.id:id),y=PV.yt;
+  if(k==='open'){PV.view='mine';PV.id=id;plRender()}
+  else if(k==='back'){PV.view='home';plRender()}
+  else if(k==='fromq'){PV.view='mine';PV.id=plNew('My queue',D.queue).id;plRender()}
+  else if(k==='playp'||k==='playall')plStart(p);
+  else if(k==='shuffle')plStart(p,'',true);
+  else if(k==='ren'){const n=prompt('New name for this playlist',p.name);if(n&&n.trim()){p.name=n.trim().slice(0,80);plStore();plRender();plBar()}}
+  else if(k==='rm'){if(confirm(`Delete the playlist “${p.name}”?`)){D.pl.splice(D.pl.indexOf(p),1);plStore();if(PC&&PC.pl===p)PC=null;plRender();plBar()}}
+  else if(k==='up'||k==='down'){
+    // swap with the neighbour you can see, so filtered videos do not swallow the move
+    const vis=p.items.filter(i=>!blocked(i)),a=vis.findIndex(i=>i.id===id),other=vis[a+(k==='up'?-1:1)];if(!other)return;
+    const x=p.items.indexOf(vis[a]),z=p.items.indexOf(other);[p.items[x],p.items[z]]=[p.items[z],p.items[x]];plStore();plRender();plBar()}
+  else if(k==='del'){p.items.splice(p.items.findIndex(i=>i.id===id),1);plStore();plRender();plBar()}
+  else if(k==='ytopen'){const f=(PV.found||[]).find(x=>x.id===id);plOpenYt(id,f&&f.title)}
+  else if(k==='ytmore')plWork(y,()=>plMore(y));
+  else if(k==='ytplay')plWork(y,async()=>{await plAll(y);return()=>plStart({id:'yt:'+y.id,name:y.title||'YouTube playlist',items:y.items})});
+  else if(k==='ytsave')plWork(y,async()=>{
+    const have=D.pl.find(x=>x.src===y.id);if(have){y.status='Already in your playlists as “'+have.name+'”.';return}
+    await plAll(y);const made=plNew(y.title||'YouTube playlist',y.items,y.id);y.status=`Saved “${made.name}” (${made.items.length} videos).`});
+  else if(k==='add')plChoose(y.items.find(i=>i.id===id));
+  else if(k==='row'){
+    if(PV.view==='mine')plStart(p,id);
+    else plStart({id:'yt:'+y.id,name:y.title||'YouTube playlist',items:y.items},id);
+  }
+});
 
 /* ---- subtitles: loaded as WebVTT, drawn by PTTube over the picture (the browser draws them in legacy mode) ---- */
 const subs={list:[],on:-1,els:[],urls:[],id:''};
@@ -3137,7 +3369,7 @@ $('#list').addEventListener('click',e=>{
 
 /* ---- library backup ---- */
 $('#s_exp').onclick=()=>{
-  const data={app:'PTTube',v:1,t:new Date().toISOString(),subs:D.subs,favs:D.favs,queue:D.queue,history:D.history};
+  const data={app:'PTTube',v:1,t:new Date().toISOString(),subs:D.subs,favs:D.favs,queue:D.queue,history:D.history,playlists:D.pl};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
   a.download='pttube-library-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 };
@@ -3146,7 +3378,11 @@ $('#s_impf').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('#s_bkmsg');
   try{const d=JSON.parse(await f.text());if(d.app!=='PTTube')throw new Error('That is not a PTTube library file.');
     const mrg=(a,b)=>{const seen=new Set(a.map(x=>x.id));return a.concat((Array.isArray(b)?b:[]).filter(x=>x&&x.id&&!seen.has(x.id)))};
-    D.subs=mrg(D.subs,d.subs);D.favs=mrg(D.favs,d.favs);D.queue=mrg(D.queue,d.queue);D.history=mrg(D.history,d.history).slice(0,60);saveD();renderList();
+    D.subs=mrg(D.subs,d.subs);D.favs=mrg(D.favs,d.favs);D.queue=mrg(D.queue,d.queue);D.history=mrg(D.history,d.history).slice(0,60);
+    (Array.isArray(d.playlists)?d.playlists:[]).forEach(p=>{if(!p||typeof p.id!=='string'||!Array.isArray(p.items))return;
+      const items=p.items.filter(i=>i&&VID.test(i.id||'')).map(plSlim),have=plFind(p.id);
+      if(have)have.items=mrg(have.items,items).slice(0,PL_MAX);else D.pl.push({id:p.id,name:String(p.name||'Playlist').slice(0,80),items:items.slice(0,PL_MAX),src:String(p.src||'')})});
+    saveD();renderList();
     m.textContent='Imported. Everything you already had was kept.'}
   catch(err){m.textContent='Import failed: '+(err.message||err)}
 };
@@ -3280,7 +3516,7 @@ const ptPre=new Map();let ptPreFor='';
 function ptTakePre(id){const e=ptPre.get(id);ptPre.delete(id);return e&&Date.now()-e.t<4*60e3?e.s:null}
 async function ptPrefetch(){
   if(S.prefetch===false||S.pot||!cur||navigator.onLine===false)return;
-  const i=D.queue.findIndex(q=>q.id===cur.id),n=i>=0?D.queue[i+1]:D.queue[0];
+  const i=D.queue.findIndex(q=>q.id===cur.id),n=PC&&cur.id===PC.at?plPeek(1):i>=0?D.queue[i+1]:D.queue[0];
   if(!n||n.id===cur.id||ptPreFor===n.id||ptPre.has(n.id)||D.dl.some(x=>x.id===n.id))return;
   ptPreFor=n.id;window.ptQuiet=true;
   try{const s=await streams(n.id);if(s&&!s.offline)ptPre.set(n.id,{s,t:Date.now()})}catch(e){}
@@ -3609,6 +3845,141 @@ async function ask(text){
 }
 $('#pyf').onsubmit=e=>{e.preventDefault();ask(input.value)};
 window.ptPeteyPlan=localPlan;
+})();
+</script>
+<style>
+/* ================= candy, beach, plaid, screensaver and car-colour themes ================= */
+[data-theme=cottoncandy]{--bg:#ffe9f6;--sf:#fff8fd;--sf2:#e4efff;--tx:#43234f;--mu:#76527f;--ac:#b02478;--ac2:#2c64b4;--bd:#efb6da;--r:18px;
+ --bgtex:radial-gradient(circle at 15% 20%,#ffc2e4 0,#ffc2e400 32%),radial-gradient(circle at 85% 15%,#bfe0ff 0,#bfe0ff00 35%),radial-gradient(circle at 70% 80%,#ffcdea 0,#ffcdea00 38%),radial-gradient(circle at 20% 85%,#cfe7ff 0,#cfe7ff00 34%);--bgatt:fixed;
+ --pansh:0 4px 14px #d774b833;--btn:linear-gradient(#ffffffcc,#ffffff00);--btnon:linear-gradient(#c2358a,#9c1c69);--hdrh:4px;--hdrline:linear-gradient(90deg,#ff9bd2,#9fd0ff,#ff9bd2)}
+[data-theme=tropical]{--bg:#05343a;--sf:#0a444b;--sf2:#12595e;--tx:#fff6e0;--mu:#b2ddd1;--ac:#ffb42e;--ac2:#ff8aa5;--bd:#237d72;--r:14px;
+ --bgtex:radial-gradient(ellipse 75% 45% at 50% 0,#ff8a4c88,#ff4f8b33 55%,#0000 75%),repeating-linear-gradient(55deg,#3fd08a12 0 3px,#0000 3px 22px),linear-gradient(#0a5961,#04282f);--bgatt:fixed;
+ --pansh:0 4px 14px #0006;--hdrh:5px;--hdrline:linear-gradient(90deg,#ff4f8b,#ffb42e,#3fd08a,#27c4d9)}
+[data-theme=flannel]{--bg:#4a1514;--sf:#241615;--sf2:#3b2422;--tx:#f8ede0;--mu:#cdb0a0;--ac:#eaa552;--ac2:#e9826f;--bd:#74332c;--r:8px;
+ --bgtex:repeating-linear-gradient(0deg,#0000 0 34px,#0007 34px 62px,#0000 62px 68px,#f2e2c433 68px 70px,#0000 70px 96px),repeating-linear-gradient(90deg,#0000 0 34px,#0007 34px 62px,#0000 62px 68px,#f2e2c433 68px 70px,#0000 70px 96px),repeating-linear-gradient(45deg,#a82d2a 0 2px,#8d2321 2px 4px);
+ --sftex:repeating-linear-gradient(45deg,#ffffff06 0 2px,#0000 2px 4px);--pansh:0 4px 12px #0008}
+[data-theme=dvd]{--bg:#000000;--sf:#12141a;--sf2:#1f232e;--tx:#eef1fa;--mu:#a2a9bd;--ac:#5ad1ff;--ac2:#ff77e1;--bd:#2d3342;--r:6px}
+#dvdbounce{position:fixed;left:0;top:0;z-index:-1;width:190px;display:none;text-align:center;pointer-events:none;font:italic 800 28px/1 "Bricolage Grotesque",system-ui;color:#ff3b3b;will-change:transform}
+#dvdbounce img{display:block;width:100%;height:auto}
+[data-theme=dvd] #dvdbounce{display:block}
+[data-theme=ferrari]{--bg:#2a0505;--sf:#190707;--sf2:#3b0f0d;--tx:#fff5ee;--mu:#dcb2a8;--ac:#ffdd00;--ac2:#ff7a6e;--bd:#7c1812;--r:6px;
+ --bgtex:linear-gradient(160deg,#a80f0a,#4d0705 45%,#1b0303);--bgatt:fixed;--pansh:0 5px 16px #0009;--hdrh:6px;--hdrline:linear-gradient(#e1160d 0 4px,#ffdd00 4px)}
+[data-theme=porsche]{--bg:#e6e7e4;--sf:#fbfbf9;--sf2:#d9dbd7;--tx:#121314;--mu:#53575b;--ac:#b00018;--ac2:#7a5c1e;--bd:#b9bcb7;--r:20px;
+ --bgtex:linear-gradient(#f4f5f2,#d5d7d3);--bgatt:fixed;--pansh:0 3px 10px #0002;--hdrh:9px;--hdrline:linear-gradient(#121314 0 3px,#0000 3px 6px,#b00018 6px)}
+[data-theme=mclaren]{--bg:#121316;--sf:#1a1c20;--sf2:#292c32;--tx:#f7f7f5;--mu:#a9adb6;--ac:#ff8000;--ac2:#47c7fc;--bd:#3a3e46;--r:4px;
+ --bgtex:linear-gradient(115deg,#0000 0 62%,#ff800026 62% 70%,#0000 70% 72%,#ff800014 72% 75%,#0000 75%),repeating-linear-gradient(45deg,#ffffff08 0 3px,#0000 3px 6px),repeating-linear-gradient(-45deg,#0004 0 3px,#0000 3px 6px);--bgatt:fixed;
+ --pansh:0 5px 14px #0008;--hdrh:4px;--hdrline:linear-gradient(105deg,#ff8000 0 70%,#47c7fc 70% 74%,#ff8000 74%)}
+[data-theme=cottoncandy] button.on,[data-theme=cottoncandy] button.pri,[data-theme=porsche] button.on,[data-theme=porsche] button.pri{color:#fff}
+[data-theme=tropical] button.on,[data-theme=tropical] button.pri,[data-theme=flannel] button.on,[data-theme=flannel] button.pri,[data-theme=dvd] button.on,[data-theme=dvd] button.pri,[data-theme=ferrari] button.on,[data-theme=ferrari] button.pri,[data-theme=mclaren] button.on,[data-theme=mclaren] button.pri{color:#17110a}
+/* a calm header so the red in the logo stays readable */
+[data-theme=flannel] header,[data-theme=ferrari] header{background-image:none;background-color:#f4ece2;--tx:#1c1210;--mu:#5c4a44;--sf:#fff;--sf2:#eadfd2;--bd:#cdb9a8;--ac:#a3140f;color:var(--tx)}
+[data-theme=flannel] header :is(button,input),[data-theme=ferrari] header :is(button,input){background-color:var(--sf);color:var(--tx);border-color:var(--bd)}
+/* headings that sit straight on a busy background */
+[data-theme=flannel] #gt,[data-theme=flannel] h3,[data-theme=flannel] h4{color:var(--tx);text-shadow:0 1px 3px #000,0 0 8px #000}
+
+/* ================= phone navigation ================= */
+#mnav{display:none}
+#mmore{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:16px 16px 0 0;width:100%;max-width:100%;margin:auto 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+#mmore[open]{display:flex;flex-direction:column;gap:8px}
+#mmore button,#mmore select{min-height:46px;width:100%;text-align:left;padding:8px 14px}
+@media (max-width:700px),(max-height:500px) and (pointer:coarse){
+ :root{--mnav:calc(60px + env(safe-area-inset-bottom))}
+ body{padding-bottom:var(--mnav)}
+ header{gap:8px;padding:8px 10px}
+ header>#bchan,header>#shield,header>#bshorts,header>#btheme,header>#bset{display:none}
+ .logo .pron{display:none}.logo .mark{height:30px}
+ #q{font-size:16px;min-height:42px}
+ input,select,textarea{font-size:16px}
+ main{padding:10px;gap:12px;grid-template-columns:minmax(0,1fr)}main>*{min-width:0}
+ #grid{grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))}
+ .htabs{overflow-x:auto;scrollbar-width:none}.htabs button{flex:none;min-height:40px}
+ #htabs,#gt{scroll-margin-top:70px}
+ .ca button,.row button,#plbar button,.plbtns button{min-height:40px}
+ #mnav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:55;height:var(--mnav);padding-bottom:env(safe-area-inset-bottom);background:var(--sf);border-top:1px solid var(--bd)}
+ #mnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:4px 0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--mu);font-size:11px}
+ #mnav button.on{color:var(--ac);background:var(--sf2)}
+ #mnav button.on,#mnav button.on:active{color:var(--ac)}
+ #mnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ #mnav img{height:22px;width:auto}
+ body>main aside{display:none}
+ body.mlib>main aside{display:block;position:fixed;align-self:stretch;height:auto;margin:0;left:0;right:0;top:var(--hdr,60px);bottom:var(--mnav);max-height:none;z-index:50;border-radius:0;overflow:auto;background-color:var(--sf)}
+ #pyb{display:none}
+ #pyp{left:8px;right:8px;width:auto;bottom:calc(var(--mnav) + 8px);height:min(560px,calc(100% - var(--mnav) - 20px))}
+ #pttoast{bottom:calc(var(--mnav) + 10px)}
+}
+</style>
+<nav id="mnav" aria-label="Main">
+  <button type="button" data-m="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</button>
+  <button type="button" data-m="shorts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Shorts</button>
+  <button type="button" data-m="petey"><img id="mncar" alt="">Petey</button>
+  <button type="button" data-m="playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h10M17 13l4 3-4 3z"/></svg>Playlists</button>
+  <button type="button" data-m="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Library</button>
+  <button type="button" data-m="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button>
+</nav>
+<dialog id="mmore" aria-label="More">
+  <button type="button" data-m="trending">Trending and topics</button>
+  <button type="button" data-m="subs">Subscriptions</button>
+  <button type="button" data-m="channels">Search channels for what is typed above</button>
+  <label for="mtheme">Theme</label><select id="mtheme"></select>
+  <button type="button" data-m="settings">Settings</button>
+  <button type="button" data-m="close">Close</button>
+</dialog>
+<div id="dvdbounce" aria-hidden="true"><img alt="">PTTube</div>
+<script>
+(function(){
+const car=document.querySelector('.logo svg.mark>image');
+if(car)['#mncar','#dvdbounce img'].forEach(s=>$(s).src=car.getAttribute('href'));
+
+/* phone navigation */
+const more=$('#mmore'),theme=$('#mtheme'),phone=matchMedia('(max-width:700px),(max-height:500px) and (pointer:coarse)');
+theme.innerHTML=$('#s_theme').innerHTML;
+const mark=k=>document.querySelectorAll('#mnav button').forEach(b=>{const on=b.dataset.m===k;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+const lib=on=>{document.body.classList.toggle('mlib',on);if(on){document.documentElement.style.setProperty('--hdr',Math.max(0,document.querySelector('header').getBoundingClientRect().bottom)+'px');renderList()}};
+const show=el=>requestAnimationFrame(()=>el.scrollIntoView({block:'start'}));
+function go(k){
+  if(more.open)more.close();
+  if(k==='close')return;
+  if(k==='more'){theme.value=S.theme;more.showModal();return}
+  if(k==='library'){const open=!document.body.classList.contains('mlib');$('#pyp').hidden=true;lib(open);mark(open?'library':'');return}
+  lib(false);
+  if(k==='petey'){if($('#pyp').hidden){$('#pyb').click();mark('petey')}else{$('#pyx').click();mark('')}return}
+  if(!$('#pyp').hidden)$('#pyx').click();
+  if(k==='home'){openLibrary();mark('home')}
+  else if(k==='playlists'){homeTab('playlists');mark('playlists');show($('#htabs'))}
+  else if(k==='trending'||k==='subs'){homeTab(k);mark('more');show($('#htabs'))}
+  else if(k==='shorts'){mark('');$('#bshorts').click()}
+  else if(k==='channels'){if($('#q').value.trim()){mark('');doChanSearch($('#q').value)}else $('#q').focus()}
+  else if(k==='settings'){mark('');$('#bset').click()}
+}
+$('#mnav').onclick=e=>{const b=e.target.closest('[data-m]');if(b)go(b.dataset.m)};
+more.onclick=e=>{if(e.target===more){more.close();return}const b=e.target.closest('[data-m]');if(b)go(b.dataset.m)};
+theme.onchange=()=>{S.theme=theme.value;saveS();applyTheme()};
+$('#list').addEventListener('click',e=>{if(e.target.closest('.li')&&e.target.dataset.x===undefined&&document.body.classList.contains('mlib')){lib(false);mark('');scrollTo({top:0})}});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){lib(false);mark('');e.target.blur()}});
+document.querySelector('.logo').addEventListener('click',()=>{lib(false);mark('home')});
+$('#pyx').addEventListener('click',()=>mark(''));
+phone.addEventListener('change',()=>{lib(false);if(more.open)more.close()});
+
+/* DVD Video theme: the PT Cruiser drifts behind the page and changes colour at each wall */
+const box=$('#dvdbounce'),still=matchMedia('(prefers-reduced-motion:reduce)');
+let x=40,y=120,dx=1,dy=1,hue=0,raf=0,last=0;
+function step(t){
+  const w=document.documentElement.clientWidth-box.offsetWidth,h=innerHeight-box.offsetHeight,d=Math.min(50,t-(last||t))*.11;last=t;
+  x+=dx*d;y+=dy*d;let hit=false;
+  if(x<=0||x>=w){dx=x<=0?1:-1;x=Math.max(0,Math.min(x,w));hit=true}
+  if(y<=0||y>=h){dy=y<=0?1:-1;y=Math.max(0,Math.min(y,h));hit=true}
+  if(hit){hue=(hue+67)%360;box.style.filter=`hue-rotate(${hue}deg)`}
+  box.style.transform=`translate(${x}px,${y}px)`;
+  raf=requestAnimationFrame(step);
+}
+function run(){
+  cancelAnimationFrame(raf);raf=0;last=0;
+  if(document.documentElement.dataset.theme!=='dvd')return;
+  box.style.transform=`translate(${x}px,${y}px)`;
+  if(!still.matches)raf=requestAnimationFrame(step);
+}
+new MutationObserver(run).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+still.addEventListener('change',run);run();
 })();
 </script>
 </body>
