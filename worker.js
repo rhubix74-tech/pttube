@@ -946,6 +946,16 @@ async function media(req, url, userAgent = ANDROID_UA, extra = {}) {
 
 const json = (code, obj) => new Response(JSON.stringify(obj), { status: code, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
+// SponsorSkip relay. Only a 4-character hash prefix is passed on, never the video ID.
+async function sponsorSegments(p) {
+  if (!/^[0-9a-f]{4}$/.test(p)) throw new Error('bad hash prefix');
+  const cats = ['sponsor', 'selfpromo', 'interaction', 'intro', 'outro', 'preview', 'music_offtopic', 'filler'];
+  const r = await fetch('https://sponsor.ajay.app/api/skipSegments/' + p + '?actionType=skip&' + cats.map((c) => 'category=' + c).join('&'), { signal: AbortSignal.timeout(6000) });
+  if (r.status === 404) return [];
+  if (!r.ok) throw new Error('SponsorBlock HTTP ' + r.status);
+  return r.json();
+}
+
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET,HEAD,POST,OPTIONS',
@@ -989,6 +999,7 @@ const handleObj = {
       }
       if (u.pathname === '/api/desc') return json(200, await describe(u.searchParams.get('id')));
       if (u.pathname === '/api/related') return json(200, await related(u.searchParams.get('id')));
+      if (u.pathname === '/api/sponsor') return json(200, await sponsorSegments(u.searchParams.get('p') || ''));
       if (u.pathname === '/api/streams') {
         let streamArgs = {
           id: u.searchParams.get('id'),
@@ -1062,7 +1073,7 @@ const handleObj = {
 };
 // Reliability: recent answers for read-only metadata are kept for a few minutes (fewer requests to YouTube,
 // so fewer rate limits), and if YouTube refuses or errors, the last good answer is served for up to a day.
-const SWR_PATHS = new Set(['/api/search', '/api/trending', '/api/channel', '/api/playlist', '/api/related', '/api/desc', '/api/comments']);
+const SWR_PATHS = new Set(['/api/search', '/api/trending', '/api/channel', '/api/playlist', '/api/related', '/api/desc', '/api/comments', '/api/sponsor']);
 const SWR_FRESH_S = 300;
 const SWR_STALE_S = 86400;
 async function withStaleCache(u, compute) {
