@@ -139,9 +139,9 @@ textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
 .tchip.pin{border-color:var(--ac)}.tchip button{padding:0 7px;border-radius:999px;font-size:12px;line-height:20px}
 #tadd{display:flex;gap:8px}#tadd input{flex:1}
 #fysub.hide,#movies.hide{display:none}#fysub{margin:0 0 12px}
-#movies{margin:0 0 22px}#movies h3{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}#movies h3 small{font-weight:400}
+#movies{margin:0 0 22px}#movies h3{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}#movies h3 small{font-weight:400}#movies h3 button{padding:2px 9px;font-size:12px;font-weight:400}#mvmoreh{margin-top:26px}
 .mvadd{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.mvadd input{flex:1;min-width:220px;width:auto}
-#mvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+#mvgrid,#mvmore{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
 .htabs{display:flex;gap:6px;margin:0 0 12px}.htabs.hide,#trend.hide{display:none}.htabs button{padding:6px 16px}
 .htabs button.on,.tchip.pick.on{background-image:var(--btnon,none);box-shadow:var(--btnonsh,none);text-shadow:none;background-color:var(--ac);color:var(--bg)}
 .tchip.pick{cursor:pointer;padding:4px 12px}.tchip.pick small{color:inherit;opacity:.7;margin-left:4px}
@@ -1005,8 +1005,9 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
     <div id="trend" class="hide"><div id="trchips" class="tchips"></div><small class="note" id="trnote"></small></div>
     <div id="fysub" class="tchips hide"><button type="button" class="tchip pick" data-fs="suggested">Suggested</button><button type="button" class="tchip pick" data-fs="movies">Movies</button></div>
     <div id="movies" class="hide"><h3>Movies <small>full-length movies made by YouTubers</small></h3>
-      <div class="mvadd"><input id="mvin" type="text" placeholder="Paste a YouTube link to add a movie…" autocomplete="off"><button type="button" id="mvadd">Add</button><button type="button" id="mvreset" title="Go back to the three starting movies">Reset to defaults</button></div>
-      <div id="mvgrid"></div></div>
+      <div class="mvadd"><input id="mvin" type="text" placeholder="Paste a YouTube link to add your own movie…" autocomplete="off"><button type="button" id="mvadd">Add</button></div>
+      <div id="mvgrid"></div>
+      <h3 id="mvmoreh">More YouTuber movies <button type="button" id="mvref" title="Look for different movies">Refresh</button></h3><div id="mvmore"></div></div>
     <div id="feedwrap" class="hide"><h3><span id="ft">Up next</span><button id="bfeedref" type="button" title="Fetch fresh suggestions">Refresh</button><button id="btopics" type="button" title="Add or remove the topics PTTube leans toward">Topics</button></h3><div id="feed"></div></div>
     <div id="diagtools" style="padding:14px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
       <button id="bdiag" type="button">Run browser diagnostics</button>
@@ -4229,6 +4230,8 @@ const MV_DEF=['EgzWLBCQUtI','pT91x9THu28','ACurzdi_Ykw'];
 let MV=(()=>{try{const x=JSON.parse(localStorage.getItem('pt_movies')||'null');if(x&&Array.isArray(x.list))return x}catch(e){}return{list:MV_DEF.map(id=>({id}))}})();
 let FY=(()=>{try{return localStorage.getItem('pt_fysub')==='movies'?'movies':'suggested'}catch(e){return'suggested'}})();
 const mvSave=()=>{try{localStorage.setItem('pt_movies',JSON.stringify(MV))}catch(e){}};
+// the three starting movies are pinned: always first, and they can't be removed
+MV.list=[...MV_DEF.map(id=>MV.list.find(m=>m.id===id)||{id}),...MV.list.filter(m=>!MV_DEF.includes(m.id))];
 const mvOn=()=>HOME==='foryou'&&FY==='movies';
 async function mvMeta(id){
   const u='https://www.youtube.com/watch?v='+id;
@@ -4252,9 +4255,9 @@ function mvDraw(keepResolve){
   MV.list.forEach((m,n)=>{if(m.title&&blocked({title:m.title,author:m.author||'',dur:m.dur||0}))hidden++;else vis.push([m,n])});
   g.innerHTML=vis.map(([m,n])=>`<div class="card" data-mv="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(thumb(m.id))}" alt=""><span>${fmt(m.dur)}</span></div>
     <div class="cb"><p>${esc(m.title||'Loading title…')}</p><small>${esc(m.author||'')}</small></div>
-    <div class="ca"><button data-a="q">+ Queue</button><button data-a="f">Save</button><button data-a="p">+ Playlist</button><button data-a="x" title="Remove from Movies">Remove</button></div></div>`).join('')
+    <div class="ca"><button data-a="q">+ Queue</button><button data-a="f">Save</button><button data-a="p">+ Playlist</button>${MV_DEF.includes(m.id)?'':'<button data-a="x" title="Remove from Movies">Remove</button>'}</div></div>`).join('')
     +(hidden?`<div class="empty" style="grid-column:1/-1">${hidden} movie${hidden>1?'s':''} hidden by the classroom filter.</div>`:'')
-    ||'<div class="empty" style="grid-column:1/-1">No movies yet. Paste a YouTube link above to add one, or press Reset to defaults.</div>';
+    ||'<div class="empty" style="grid-column:1/-1">No movies to show.</div>';
   if(!keepResolve)mvResolve();
 }
 const mvItem=m=>({id:m.id,title:m.title||'',author:m.author||'',dur:m.dur||0,thumb:thumb(m.id)});
@@ -4264,7 +4267,7 @@ function mvShow(){
   document.querySelectorAll('#fysub button').forEach(b=>b.classList.toggle('on',b.dataset.fs===FY));
   const mv=on&&FY==='movies';
   $('#movies').classList.toggle('hide',!mv);
-  if(mv){$('#feedwrap').classList.add('hide');$('#gt').style.display='none';$('#grid').style.display='none';mvDraw()}
+  if(mv){$('#feedwrap').classList.add('hide');$('#gt').style.display='none';$('#grid').style.display='none';mvDraw();mvMoreLoad(false)}
 }
 // keep the existing home logic, then layer the Movies area on top of it
 const mvHomeTab=homeTab;homeTab=function(name){mvHomeTab(name);mvShow()};
@@ -4282,7 +4285,7 @@ $('#mvgrid').addEventListener('click',e=>{
   if(a==='q'){addTo('queue',i);e.stopPropagation();return}
   if(a==='f'){addTo('favs',i);e.stopPropagation();return}
   if(a==='p'){plChoose(i);e.stopPropagation();return}
-  if(a==='x'){MV.list.splice(+c.dataset.mv,1);mvSave();mvDraw(true);e.stopPropagation();return}
+  if(a==='x'){if(MV_DEF.includes(m.id))return;MV.list.splice(+c.dataset.mv,1);mvSave();mvDraw(true);e.stopPropagation();return}
   play(i);scrollTo({top:0,behavior:'smooth'});
 });
 function mvAdd(){
@@ -4294,7 +4297,53 @@ function mvAdd(){
 $('#mvadd').onclick=mvAdd;
 $('#mvin').addEventListener('keydown',e=>{if(e.key==='Enter')mvAdd()});
 $('#mvin').addEventListener('paste',()=>setTimeout(()=>{if(idFrom($('#mvin').value))mvAdd()},0));
-$('#mvreset').onclick=()=>{if(confirm('Replace your Movies list with the three starting movies?')){MV={list:MV_DEF.map(id=>({id}))};mvSave();mvDraw()}};
+
+/* ---- fetched YouTuber-made movies (feature-length results from searches), shown under your list ---- */
+const MV_Q=['full movie made by a youtuber','youtuber feature length film full movie','full length independent movie youtube creator','full movie youtube original film','youtuber made full length animated movie','full length fan film youtube','youtuber short film series full movie','full movie filmed by youtube creators'];
+let MVM={items:[],t:0,busy:false,err:''};
+try{const c=JSON.parse(localStorage.getItem('pt_mv_more')||'null');if(c&&Array.isArray(c.items)){MVM.items=c.items;MVM.t=c.t||0}}catch(e){}
+let MVSKIP=new Set();try{MVSKIP=new Set(JSON.parse(localStorage.getItem('pt_mv_skip')||'[]'))}catch(e){}
+const mvSkipSave=()=>{try{localStorage.setItem('pt_mv_skip',JSON.stringify([...MVSKIP].slice(-300)))}catch(e){}};
+function mvMoreDraw(){
+  const g=$('#mvmore');if(!g)return;
+  const have=new Set(MV.list.map(m=>m.id));
+  const vis=MVM.items.filter(m=>!have.has(m.id)&&!MVSKIP.has(m.id)&&!blocked(m));
+  MVM.view=vis;
+  g.innerHTML=MVM.busy&&!vis.length?'<div class="spin" style="grid-column:1/-1">Looking for movies made by YouTubers…</div>'
+   :vis.length?vis.map((m,n)=>`<div class="card" data-mm="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(thumb(m.id))}" alt=""><span>${fmt(m.dur)}</span></div>
+    <div class="cb"><p>${esc(m.title)}</p><small>${esc(m.author||'')}</small></div>
+    <div class="ca"><button data-a="k" title="Keep this in your Movies list">+ Movies</button><button data-a="q">+ Queue</button><button data-a="f">Save</button><button data-a="x" title="Hide this one">Hide</button></div></div>`).join('')
+   :`<div class="empty" style="grid-column:1/-1">${esc(MVM.err||'Nothing found yet. Press Refresh to try again.')}</div>`;
+}
+async function mvMoreLoad(force){
+  if(MVM.busy)return;
+  if(!force&&MVM.items.length&&Date.now()-MVM.t<6*3600e3){mvMoreDraw();return}
+  MVM.busy=true;MVM.err='';mvMoreDraw();
+  try{
+    const qs=[...MV_Q].sort(()=>Math.random()-.5).slice(0,4);
+    const res=await Promise.allSettled(qs.map(q=>search(q)));
+    const seen=new Set(),out=[];
+    res.forEach(r=>{if(r.status!=='fulfilled')return;(r.value||[]).forEach(i=>{
+      if(!i||(i.t||'v')!=='v'||i.short||!VID.test(i.id||'')||seen.has(i.id))return;
+      const d=+i.dur||0;if(d<2400)return;      // feature length: 40 minutes or more
+      seen.add(i.id);out.push({id:i.id,title:i.title||'',author:i.author||'',dur:d})})});
+    if(!out.length)throw new Error(res.every(r=>r.status==='rejected')?conciseError(res[0].reason):'No feature-length movies came back this time.');
+    // keep what was already showing near the top only when it still qualifies, then mix in the new ones
+    MVM.items=out.sort(()=>Math.random()-.5).slice(0,30);MVM.t=Date.now();
+    try{localStorage.setItem('pt_mv_more',JSON.stringify({items:MVM.items,t:MVM.t}))}catch(e){}
+  }catch(e){MVM.err='Could not look for more movies: '+conciseError(e)}
+  finally{MVM.busy=false;if(mvOn())mvMoreDraw()}
+}
+$('#mvref').onclick=()=>mvMoreLoad(true);
+$('#mvmore').addEventListener('click',e=>{
+  const c=e.target.closest('[data-mm]');if(!c)return;const m=(MVM.view||[])[+c.dataset.mm];if(!m)return;
+  const a=e.target.dataset.a,i={id:m.id,title:m.title,author:m.author,dur:m.dur,thumb:thumb(m.id)};
+  if(a==='k'){if(!MV.list.some(x=>x.id===m.id)){MV.list.push({id:m.id,title:m.title,author:m.author,dur:m.dur});mvSave()}mvDraw(true);mvMoreDraw();e.stopPropagation();return}
+  if(a==='q'){addTo('queue',i);e.stopPropagation();return}
+  if(a==='f'){addTo('favs',i);e.stopPropagation();return}
+  if(a==='x'){MVSKIP.add(m.id);mvSkipSave();mvMoreDraw();e.stopPropagation();return}
+  play(i);scrollTo({top:0,behavior:'smooth'});
+});
 if(HOME==='foryou')mvShow();
 </script>
 </body>
