@@ -712,6 +712,179 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
 [data-theme=pencil] .shield::before{background:none;border:2px solid #2f4fc8}
 [data-theme=pencil] button:active{transform:translate(2px,2px);box-shadow:none}
 [data-theme=pencil] .tchip.pick.on,[data-theme=pencil] .htabs button.on{color:#2d2d33}
+/* ---- GAMECUBE INDIGO ---- */
+[data-theme=gamecube]{--bg:#2b1f6b;--sf:#3a2c8f;--sf2:#4c3cb0;--tx:#ece8ff;--mu:#a99ee8;--ac:#c9b8ff;--ac2:#ff9a3c;--bd:#6b58d6;--r:14px;
+ --bgtex:radial-gradient(circle at 50% 38%,#5a46c8 0,#2b1f6b 62%);--bgsz:100% 100%;--bgatt:fixed;
+ --pansh:inset 0 1px 0 #ffffff33,0 6px 18px #0008;
+ --hdrline:linear-gradient(90deg,#8d78ff,#c9b8ff,#8d78ff);--hdrh:4px;--hdry:-1px;}
+[data-theme=gamecube] button.on,[data-theme=gamecube] button.pri{background:linear-gradient(#a28cff,#6b58d6);color:#fff}
+
+/* ---- N64 PRIMARY ---- */
+[data-theme=n64]{--bg:#c9c9cf;--sf:#e9e9ee;--sf2:#d4d4da;--tx:#1a1a22;--mu:#5b5b66;--ac:#2f6fe0;--ac2:#e23b2e;--bd:#8b8b95;--r:6px;
+ --pansh:inset 1px 1px 0 #fff,inset -1px -1px 0 #9b9ba5,2px 2px 0 #0003;
+ --hdrline:linear-gradient(90deg,#e23b2e 0 25%,#2fae4f 25% 50%,#f2c91b 50% 75%,#2f6fe0 75%);--hdrh:5px;--hdry:-1px;}
+[data-theme=n64] button.on,[data-theme=n64] button.pri{background:#2f6fe0;color:#fff}
+[data-theme=n64] .tchip.pick.on{background:#2fae4f;color:#fff}
+
+/* ---- SUPER FAMICOM GREY ---- */
+[data-theme=snes]{--bg:#c7c3cf;--sf:#e5e2ec;--sf2:#d3cfdc;--tx:#25232d;--mu:#625e70;--ac:#6d4db5;--ac2:#d33a49;--bd:#8a8697;--r:10px;
+ --bgtex:linear-gradient(90deg,#00000010 0 2px,#0000 2px);--bgsz:14px 100%;--bgatt:fixed;
+ --pansh:inset 1px 1px 0 #fff,inset -1px -1px 0 #a39fb0,0 3px 0 #0002;
+ --hdrline:linear-gradient(90deg,#d33a49 0 25%,#f0c33a 25% 50%,#2e9f57 50% 75%,#3a6ed3 75%);--hdrh:4px;--hdry:-1px;}
+[data-theme=snes] button.on,[data-theme=snes] button.pri{background:#6d4db5;color:#fff}
+
+/* ---- MEGA DRIVE NIGHT ---- */
+[data-theme=genesis]{--bg:#07070d;--sf:#10101c;--sf2:#181830;--tx:#e6e8ff;--mu:#8d92c8;--ac:#2f8bff;--ac2:#e8223a;--bd:#26264a;--r:2px;
+ --bgtex:repeating-linear-gradient(#0000 0 3px,#0000001a 3px 4px);--bgsz:100% 4px;--bgatt:fixed;
+ --hdrline:linear-gradient(90deg,#e8223a,#2f8bff,#e8223a);--hdrh:3px;--hdry:-1px;
+ --glow:0 0 8px #2f8bff66;}
+[data-theme=genesis] body,[data-theme=genesis] input,[data-theme=genesis] button,[data-theme=genesis] select,[data-theme=genesis] textarea{font-family:'Arial Black',Impact,system-ui,sans-serif}
+[data-theme=genesis] button.on,[data-theme=genesis] button.pri{background:#2f8bff;color:#000}
+
+/* ---- CROSS MEDIA WAVE ---- */
+[data-theme=xmb]{--bg:#0c3d8a;--sf:#12408f;--sf2:#1f58b8;--tx:#f2f8ff;--mu:#a8c6f0;--ac:#ffffff;--ac2:#7fd0ff;--bd:#5f93dd;--r:12px;
+ --bgtex:radial-gradient(ellipse 140% 55% at 30% 100%,#ffffff33 0,#0000 60%),radial-gradient(ellipse 120% 50% at 80% 90%,#7fd0ff44 0,#0000 62%),linear-gradient(#0a2c70,#1d63c7 70%,#4aa0f0);--bgsz:100% 100%;--bgatt:fixed;
+ --pansh:inset 0 1px 0 #ffffff44,0 6px 20px #0006;}
+[data-theme=xmb] button.on,[data-theme=xmb] button.pri{background:#ffffff;color:#0c3d8a}
+[data-theme=xmb] .card,[data-theme=xmb] aside,[data-theme=xmb] dialog{background-color:#12408fcc}
+
+/* ---- BLADES DASHBOARD ---- */
+[data-theme=x360]{--bg:#e9ece6;--sf:#ffffff;--sf2:#e0e5da;--tx:#1f2a1f;--mu:#667060;--ac:#6bb000;--ac2:#2b2b2b;--bd:#b7c0ae;--r:8px;
+ --bgtex:radial-gradient(ellipse at top,#ffffff 0,#e9ece6 60%,#cfd6c6);--bgsz:100% 100%;--bgatt:fixed;
+ --pansh:inset 0 1px 0 #fff,0 2px 8px #0002;
+ --hdrline:linear-gradient(90deg,#7ec400,#4a8a00);--hdrh:4px;--hdry:-1px;
+ --btn:linear-gradient(#ffffff,#dfe5d6);
+ --btnon:linear-gradient(#8bd400,#5a9a00);}
+[data-theme=x360] button.on,[data-theme=x360] button.pri{color:#fff;text-shadow:0 1px 0 #2b5400}
+
+/* ---- TEAL DESKTOP 95 ---- */
+[data-theme=win95]{--bg:#008080;--sf:#c0c0c0;--sf2:#dcdcdc;--tx:#000000;--mu:#404040;--ac:#000080;--ac2:#800000;--bd:#808080;--r:0px;
+ --pansh:inset 1px 1px 0 #fff,inset -1px -1px 0 #404040,inset 2px 2px 0 #dfdfdf,inset -2px -2px 0 #808080;
+ --hdrline:linear-gradient(90deg,#000080,#1084d0);--hdrh:18px;--hdry:-1px;
+ --btn:#c0c0c0;
+ --btnon:linear-gradient(90deg,#000080,#1084d0);}
+[data-theme=win95] body,[data-theme=win95] input,[data-theme=win95] button,[data-theme=win95] select,[data-theme=win95] textarea{font-family:'MS Sans Serif',Tahoma,Verdana,sans-serif}
+[data-theme=win95] button.on,[data-theme=win95] button.pri{color:#fff}
+[data-theme=win95] input,[data-theme=win95] select,[data-theme=win95] textarea{background-color:#fff;border-radius:0}
+
+/* ---- MONOCHROME DESKTOP ---- */
+[data-theme=sys7]{--bg:#a8a8a8;--sf:#ffffff;--sf2:#ececec;--tx:#000000;--mu:#444444;--ac:#000000;--ac2:#000000;--bd:#000000;--r:3px;
+ --bgtex:repeating-conic-gradient(#000 0 25%,#fff 0 50%);--bgsz:2px 2px;--bgatt:fixed;
+ --pansh:2px 2px 0 #000;
+ --hdrline:repeating-linear-gradient(#000 0 1px,#fff 1px 3px);--hdrh:12px;--hdry:-1px;
+ --btn:#fff;
+ --btnon:#000;}
+[data-theme=sys7] body,[data-theme=sys7] input,[data-theme=sys7] button,[data-theme=sys7] select,[data-theme=sys7] textarea{font-family:Geneva,Chicago,'Lucida Grande',system-ui,sans-serif}
+[data-theme=sys7] button.on,[data-theme=sys7] button.pri{background:#000;color:#fff}
+[data-theme=sys7] .card,[data-theme=sys7] aside,[data-theme=sys7] #stage,[data-theme=sys7] dialog{border:2px solid #000}
+
+/* ---- WORKBENCH BLUE ---- */
+[data-theme=amiga]{--bg:#0055aa;--sf:#0055aa;--sf2:#0a68c8;--tx:#ffffff;--mu:#a8d0ff;--ac:#ff8800;--ac2:#ffffff;--bd:#ffffff;--r:0px;
+ --pansh:inset 0 0 0 2px #000,3px 3px 0 #000;
+ --hdrline:linear-gradient(90deg,#ffffff 0 33%,#000 33% 66%,#ff8800 66%);--hdrh:4px;--hdry:-1px;
+ --btn:#0a68c8;
+ --btnon:#ff8800;}
+[data-theme=amiga] body,[data-theme=amiga] input,[data-theme=amiga] button,[data-theme=amiga] select,[data-theme=amiga] textarea{font-family:'Topaz',ui-monospace,Menlo,monospace}
+[data-theme=amiga] button.on,[data-theme=amiga] button.pri{color:#000}
+
+/* ---- GRID LEGACY ---- */
+[data-theme=tron]{--bg:#02070c;--sf:#06141f;--sf2:#0a2332;--tx:#cfeeff;--mu:#6fa8c4;--ac:#2ff3ff;--ac2:#ff8a1c;--bd:#0f4a66;--r:2px;
+ --bgtex:linear-gradient(#2ff3ff14 1px,#0000 1px),linear-gradient(90deg,#2ff3ff14 1px,#0000 1px);--bgsz:48px 48px;--bgatt:fixed;
+ --pansh:0 0 0 1px #2ff3ff55,0 0 16px #2ff3ff22;
+ --hdrline:linear-gradient(90deg,#0000,#2ff3ff,#0000);--hdrh:2px;--hdry:-1px;
+ --glow:0 0 10px #2ff3ff88;}
+[data-theme=tron] button.on,[data-theme=tron] button.pri{background:#2ff3ff;color:#001018;box-shadow:0 0 12px #2ff3ffaa}
+[data-theme=tron] a,[data-theme=tron] .k{text-shadow:0 0 6px #2ff3ff66}
+
+/* ---- NEON RAIN CITY ---- */
+[data-theme=replicant]{--bg:#0a0714;--sf:#150f26;--sf2:#21173a;--tx:#f1e8ff;--mu:#a393c8;--ac:#ff2e97;--ac2:#27e3d6;--bd:#3b2766;--r:4px;
+ --bgtex:linear-gradient(#0a0714f0,#0a0714f0),repeating-linear-gradient(100deg,#27e3d610 0 2px,#0000 2px 14px),radial-gradient(ellipse at 20% 0,#ff2e9733,#0000 55%);--bgsz:auto,auto,100% 100%;--bgatt:fixed;
+ --hdrline:linear-gradient(90deg,#ff2e97,#27e3d6);--hdrh:3px;--hdry:-1px;
+ --glow:0 0 10px #ff2e9766;}
+[data-theme=replicant] button.on,[data-theme=replicant] button.pri{background:#ff2e97;color:#fff}
+
+/* ---- STARSHIP CONSOLE ---- */
+[data-theme=lcars]{--bg:#000000;--sf:#0b0b14;--sf2:#16162a;--tx:#ffd9a0;--mu:#c59ad8;--ac:#ff9c00;--ac2:#cc99cc;--bd:#9999ff;--r:22px;
+ --pansh:none;
+ --hdrline:linear-gradient(90deg,#ff9c00 0 30%,#cc99cc 30% 55%,#9999ff 55% 80%,#cc6666 80%);--hdrh:10px;--hdry:-1px;}
+[data-theme=lcars] body,[data-theme=lcars] input,[data-theme=lcars] button,[data-theme=lcars] select,[data-theme=lcars] textarea{font-family:'Antonio','Helvetica Neue',Arial Narrow,Arial,sans-serif}
+[data-theme=lcars] button,[data-theme=lcars] .tchip{border-radius:999px;text-transform:uppercase;letter-spacing:.04em}
+[data-theme=lcars] button.on,[data-theme=lcars] button.pri{background:#ff9c00;color:#000}
+[data-theme=lcars] .card,[data-theme=lcars] aside,[data-theme=lcars] #stage,[data-theme=lcars] dialog{border-color:#cc99cc;border-radius:0 24px 0 24px}
+
+/* ---- POCKET MONSTER DEX ---- */
+[data-theme=pokedex]{--bg:#b71c1c;--sf:#f4f4f4;--sf2:#e1e1e6;--tx:#1d1d22;--mu:#5d5d68;--ac:#d32f2f;--ac2:#2a75d3;--bd:#7a1010;--r:10px;
+ --bgtex:linear-gradient(#b71c1c 0 62%,#222 62% 64%,#f4f4f4 64%);--bgsz:100% 100%;--bgatt:fixed;
+ --pansh:inset 0 1px 0 #fff,0 3px 0 #0003;
+ --hdrline:linear-gradient(90deg,#222 0 40%,#fff 40% 60%,#222 60%);--hdrh:6px;--hdry:-1px;}
+[data-theme=pokedex] button.on,[data-theme=pokedex] button.pri{background:#d32f2f;color:#fff}
+[data-theme=pokedex] .tchip.pick.on{background:#2a75d3;color:#fff}
+
+/* ---- HYRULE PARCHMENT ---- */
+[data-theme=hyrule]{--bg:#dcc89a;--sf:#f3e6c0;--sf2:#e6d4a2;--tx:#2c2412;--mu:#6e5f3b;--ac:#1f7a46;--ac2:#b8860b;--bd:#8a7438;--r:8px;
+ --bgtex:radial-gradient(ellipse at center,#f6ebc8,#d9c48f 90%);--bgsz:100% 100%;--bgatt:fixed;
+ --pansh:inset 0 0 0 1px #b8860b88,0 3px 10px #4a3b1a44;
+ --hdrline:linear-gradient(90deg,#1f7a46,#b8860b,#1f7a46);--hdrh:4px;--hdry:-1px;}
+[data-theme=hyrule] body,[data-theme=hyrule] input,[data-theme=hyrule] button,[data-theme=hyrule] select,[data-theme=hyrule] textarea{font-family:Georgia,'Palatino Linotype',serif}
+[data-theme=hyrule] button.on,[data-theme=hyrule] button.pri{background:#1f7a46;color:#f8f0d4}
+
+/* ---- BLOCKY OVERWORLD ---- */
+[data-theme=blocks]{--bg:#6b4a2b;--sf:#8a8a8a;--sf2:#9d9d9d;--tx:#161616;--mu:#3d3d3d;--ac:#4aa52e;--ac2:#3b7dd8;--bd:#3b3b3b;--r:0px;
+ --bgtex:linear-gradient(#5a3d22 0 100%);--bgsz:auto;--bgatt:fixed;
+ --pansh:inset 3px 3px 0 #bdbdbd,inset -3px -3px 0 #5a5a5a;
+ --hdrline:repeating-linear-gradient(90deg,#4aa52e 0 16px,#3d8a25 16px 32px);--hdrh:10px;--hdry:-1px;
+ --btn:#b0b0b0;
+ --btnon:#4aa52e;}
+[data-theme=blocks] body,[data-theme=blocks] input,[data-theme=blocks] button,[data-theme=blocks] select,[data-theme=blocks] textarea{font-family:'Press Start 2P',ui-monospace,Menlo,monospace}
+[data-theme=blocks] button.on,[data-theme=blocks] button.pri{color:#fff;text-shadow:2px 2px 0 #1b4210}
+[data-theme=blocks] body{font-size:14px}
+
+/* ---- RING WORLD ---- */
+[data-theme=halo]{--bg:#16190f;--sf:#232a18;--sf2:#2f3822;--tx:#d9f2e2;--mu:#8fae98;--ac:#5ee0ff;--ac2:#d8c25a;--bd:#3f4b2d;--r:3px;
+ --bgtex:repeating-linear-gradient(135deg,#ffffff06 0 6px,#0000 6px 12px);--bgsz:auto;--bgatt:fixed;
+ --pansh:inset 0 0 0 1px #5ee0ff44;
+ --hdrline:linear-gradient(90deg,#5ee0ff,#d8c25a);--hdrh:3px;--hdry:-1px;
+ --glow:0 0 8px #5ee0ff55;}
+[data-theme=halo] button.on,[data-theme=halo] button.pri{background:#5ee0ff;color:#06222a}
+
+/* ---- VAULT TERMINAL ---- */
+[data-theme=pipboy]{--bg:#021a05;--sf:#04290a;--sf2:#073a10;--tx:#7dff8e;--mu:#3fbf55;--ac:#9bff9b;--ac2:#c8ff6a;--bd:#1a7a2b;--r:2px;
+ --bgtex:repeating-linear-gradient(#0000 0 2px,#00000055 2px 3px),radial-gradient(ellipse at center,#06310d,#010d03 90%);--bgsz:100% 3px,100% 100%;--bgatt:fixed;
+ --hdrline:repeating-linear-gradient(90deg,#3fbf55 0 6px,#0000 6px 12px);--hdrh:3px;--hdry:-1px;
+ --glow:0 0 8px #3fff5a88;}
+[data-theme=pipboy] body,[data-theme=pipboy] input,[data-theme=pipboy] button,[data-theme=pipboy] select,[data-theme=pipboy] textarea{font-family:ui-monospace,Menlo,Consolas,monospace}
+[data-theme=pipboy] button.on,[data-theme=pipboy] button.pri{background:#7dff8e;color:#021a05}
+[data-theme=pipboy] body{text-shadow:0 0 4px #3fff5a66}
+
+/* ---- TEST CHAMBER ---- */
+[data-theme=aperture]{--bg:#e8eaec;--sf:#ffffff;--sf2:#e1e4e8;--tx:#1a1d21;--mu:#5d646c;--ac:#ff7a00;--ac2:#2aa7e0;--bd:#b9bfc6;--r:4px;
+ --bgtex:linear-gradient(#0000001a 1px,#0000 1px),linear-gradient(90deg,#0000001a 1px,#0000 1px);--bgsz:64px 64px;--bgatt:fixed;
+ --pansh:inset 0 0 0 1px #d4d8dd,0 2px 8px #0002;
+ --hdrline:linear-gradient(90deg,#2aa7e0 0 50%,#ff7a00 50%);--hdrh:5px;--hdry:-1px;}
+[data-theme=aperture] body,[data-theme=aperture] input,[data-theme=aperture] button,[data-theme=aperture] select,[data-theme=aperture] textarea{font-family:'Helvetica Neue',Arial,sans-serif}
+[data-theme=aperture] button.on,[data-theme=aperture] button.pri{background:#ff7a00;color:#fff}
+[data-theme=aperture] .htabs button.on,[data-theme=aperture] .tchip.pick.on{background:#2aa7e0;color:#fff}
+[data-theme=aperture] .card:hover{box-shadow:-3px 0 0 #2aa7e0,3px 0 0 #ff7a00,0 2px 8px #0002}
+[data-theme=aperture] input:focus,[data-theme=aperture] select:focus,[data-theme=aperture] textarea:focus{outline:2px solid #2aa7e0;box-shadow:0 0 0 4px #ff7a0044}
+[data-theme=aperture] .shield::before{background:linear-gradient(90deg,#2aa7e0 50%,#ff7a00 50%);border-radius:50%}
+[data-theme=aperture] button:hover{border-color:#ff7a00}
+[data-theme=aperture] #pl{--py:#ff7a00}
+
+/* ---- GREEN HILL ZONE ---- */
+[data-theme=sonic]{--bg:#1a4fd6;--sf:#1e3fa8;--sf2:#2b57cf;--tx:#ffffff;--mu:#bcd2ff;--ac:#ffd400;--ac2:#e5322d;--bd:#0b2a7a;--r:10px;
+ --bgtex:linear-gradient(#1a4fd6 0 70%,#3fae2a 70% 74%,#2a7d1c 74% 75%,#0000 75%),repeating-conic-gradient(#8a5a1a 0 25%,#d79a3c 0 50%);--bgsz:100% 100%,48px 48px;--bgatt:fixed;
+ --pansh:0 4px 0 #0b2a7a;
+ --hdrline:linear-gradient(#3fae2a 0 40%,#2a7d1c 40% 55%,#0000 55%),repeating-conic-gradient(#8a5a1a 0 25%,#d79a3c 0 50%);--hdrh:10px;--hdry:-1px;}
+[data-theme=sonic] button.on,[data-theme=sonic] button.pri{background:#ffd400;color:#0b2a7a;font-weight:800}
+
+/* ---- PHANTOM CALLING CARD ---- */
+[data-theme=persona]{--bg:#0d0d0d;--sf:#1a1a1a;--sf2:#262626;--tx:#ffffff;--mu:#b9b9b9;--ac:#e60012;--ac2:#ffffff;--bd:#e60012;--r:0px;
+ --bgtex:linear-gradient(115deg,#0000 0 60%,#e6001222 60% 64%,#0000 64%);--bgsz:100% 100%;--bgatt:fixed;
+ --pansh:6px 6px 0 #e60012;
+ --hdrline:linear-gradient(90deg,#e60012 0 70%,#fff 70% 72%,#e60012 72%);--hdrh:6px;--hdry:-1px;}
+[data-theme=persona] body,[data-theme=persona] input,[data-theme=persona] button,[data-theme=persona] select,[data-theme=persona] textarea{font-family:'Impact','Arial Black',system-ui,sans-serif}
+[data-theme=persona] button.on,[data-theme=persona] button.pri{background:#e60012;color:#fff;transform:skewX(-6deg)}
+[data-theme=persona] .card,[data-theme=persona] aside,[data-theme=persona] #stage,[data-theme=persona] dialog{border:2px solid #fff}
 </style>
 </head>
 <body>
@@ -796,7 +969,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <h2 style="margin-top:0;font-family:'Bricolage Grotesque',system-ui">Settings</h2>
   <label>Theme</label>
   <label class="chk"><input type="checkbox" id="s_legacy"> Use the browser's default video player (legacy)</label>
-  <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option><option value="wii">Wii Channels</option><option value="nes">NES Console</option><option value="gameboy">Game Boy</option><option value="luna">Luna Hills</option><option value="aero">Aero Glass</option><option value="towers">Blue Towers</option><option value="swirl">Dreamcast Swirl</option><option value="c64">C64 Blue</option><option value="platinum">Platinum</option><option value="arcade">Arcade Carpet</option><option value="xbox">Xbox 2001</option><option value="jolly">Frutiger Jolly</option><option value="eclipse">Eclipse</option><option value="ironman">Iron Man</option><option value="parappa">PaRappa Pop</option><option value="spidey">Spider-Man</option><option value="astro">Astro Bot</option><option value="mario">Super Mario</option><option value="ps1">PlayStation 1994</option><option value="action">Action Movie</option><option value="pencil">Paper and Pencil</option></select>
+  <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option><option value="wii">Wii Channels</option><option value="nes">NES Console</option><option value="gameboy">Game Boy</option><option value="luna">Luna Hills</option><option value="aero">Aero Glass</option><option value="towers">Blue Towers</option><option value="swirl">Dreamcast Swirl</option><option value="c64">C64 Blue</option><option value="platinum">Platinum</option><option value="arcade">Arcade Carpet</option><option value="xbox">Xbox 2001</option><option value="jolly">Frutiger Jolly</option><option value="eclipse">Eclipse</option><option value="ironman">Iron Man</option><option value="parappa">PaRappa Pop</option><option value="spidey">Spider-Man</option><option value="astro">Astro Bot</option><option value="mario">Super Mario</option><option value="ps1">PlayStation 1994</option><option value="action">Action Movie</option><option value="pencil">Paper and Pencil<option value="gamecube">GameCube Indigo<option value="n64">N64 Primary<option value="snes">Super Famicom Grey<option value="genesis">Mega Drive Night<option value="xmb">Cross Media Wave<option value="x360">Blades Dashboard<option value="win95">Teal Desktop 95<option value="sys7">Monochrome Desktop<option value="amiga">Workbench Blue<option value="tron">Grid Legacy<option value="replicant">Neon Rain City<option value="lcars">Starship Console<option value="pokedex">Pocket Monster Dex<option value="hyrule">Hyrule Parchment<option value="blocks">Blocky Overworld<option value="halo">Ring World<option value="pipboy">Vault Terminal<option value="aperture">Test Chamber<option value="sonic">Green Hill Zone<option value="persona">Phantom Calling Card</option></select>
   <div class="row" style="margin-top:8px"><button type="button" id="s_fs">Fullscreen</button></div><small id="s_fsmsg"></small>
   <label>Reliability</label>
   <small id="r_status">Checking the built-in server…</small>
@@ -1539,7 +1712,7 @@ var compatHidden=false;
 function applyCompat(){const b=$('#compatbar');if(b)b.hidden=!S.compat||compatHidden}
 function applyTheme(){document.documentElement.dataset.theme=S.theme;applyCompat();
   $('#shield').textContent=S.edu.on?'classroom filter on':'classroom filter off'}
-function openLibrary(){homeTab('foryou');scrollTo({top:0,behavior:'smooth'})}
+function openLibrary(){hideStage();homeTab("foryou");scrollTo({top:0,behavior:"smooth"})}
 function home(){homeTab(forYou().length?'foryou':'trending')}
 function renderGrid(items,title){
   $('#gt').textContent=title;
@@ -2111,9 +2284,9 @@ $('#diagtools').style.display='flex';
 
 
 /* ---------- themes, shortcuts and quality-of-life ---------- */
-const THEMES=['dark','dark-depth','light','light-depth','midnight','paper','sakura','terminal','dusk','cruiser','synthwave','ocean','nord','forest','amber','crimson','oled','leather','woody','wii','nes','gameboy','luna','aero','towers','swirl','c64','platinum','arcade','xbox','jolly','eclipse','ironman','parappa','spidey','astro','mario','ps1','action','pencil'];
+const THEMES=['dark','dark-depth','light','light-depth','midnight','paper','sakura','terminal','dusk','cruiser','synthwave','ocean','nord','forest','amber','crimson','oled','leather','woody','wii','nes','gameboy','luna','aero','towers','swirl','c64','platinum','arcade','xbox','jolly','eclipse','ironman','parappa','spidey','astro','mario','ps1','action','pencil','gamecube','n64','snes','genesis','xmb','x360','win95','sys7','amiga','tron','replicant','lcars','pokedex','hyrule','blocks','halo','pipboy','aperture','sonic','persona'];
 function cycleTheme(){const i=THEMES.indexOf(S.theme);S.theme=THEMES[(i+1)%THEMES.length];saveS();applyTheme();$('#s_theme').value=S.theme;
-  const n=({wii:'Wii Channels',nes:'NES Console',gameboy:'Game Boy',luna:'Luna Hills',aero:'Aero Glass',towers:'Blue Towers',swirl:'Dreamcast Swirl',c64:'C64 Blue',platinum:'Platinum',arcade:'Arcade Carpet',xbox:'Xbox 2001',jolly:'Frutiger Jolly',eclipse:'Eclipse',ironman:'Iron Man',parappa:'PaRappa Pop',spidey:'Spider-Man',astro:'Astro Bot',mario:'Super Mario',ps1:'PlayStation 1994',action:'Action Movie',pencil:'Paper and Pencil'})[S.theme]||S.theme.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');$('#btheme').title='Theme: '+n+' (T to switch)';$('#shield').textContent='theme: '+n;setTimeout(applyTheme,1500)}
+  const n=({wii:'Wii Channels',nes:'NES Console',gameboy:'Game Boy',luna:'Luna Hills',aero:'Aero Glass',towers:'Blue Towers',swirl:'Dreamcast Swirl',c64:'C64 Blue',platinum:'Platinum',arcade:'Arcade Carpet',xbox:'Xbox 2001',jolly:'Frutiger Jolly',eclipse:'Eclipse',ironman:'Iron Man',parappa:'PaRappa Pop',spidey:'Spider-Man',astro:'Astro Bot',mario:'Super Mario',ps1:'PlayStation 1994',action:'Action Movie',pencil:'Paper and Pencil',gamecube:'GameCube Indigo',n64:'N64 Primary',snes:'Super Famicom Grey',genesis:'Mega Drive Night',xmb:'Cross Media Wave',x360:'Blades Dashboard',win95:'Teal Desktop 95',sys7:'Monochrome Desktop',amiga:'Workbench Blue',tron:'Grid Legacy',replicant:'Neon Rain City',lcars:'Starship Console',pokedex:'Pocket Monster Dex',hyrule:'Hyrule Parchment',blocks:'Blocky Overworld',halo:'Ring World',pipboy:'Vault Terminal',aperture:'Test Chamber',sonic:'Green Hill Zone',persona:'Phantom Calling Card'})[S.theme]||S.theme.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');$('#btheme').title='Theme: '+n+' (T to switch)';$('#shield').textContent='theme: '+n;setTimeout(applyTheme,1500)}
 $('#btheme').onclick=cycleTheme;
 
 // resume where you left off
