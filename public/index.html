@@ -3481,5 +3481,135 @@ v.addEventListener('playing',()=>{if(S.autoDl)setTimeout(ptAutoSave,4000)});
 })();
 </script>
 
+<!-- ---- Petey: the PT Cruiser who finds you something to watch ---- -->
+<style>
+#pyb{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 10px;border-radius:18px;box-shadow:0 4px 14px #0007}
+#pyb img{width:58px;height:auto}#pyb span{font-size:12px;font-weight:800}
+#pyp{position:fixed;right:16px;bottom:16px;z-index:61;width:min(380px,calc(100vw - 32px));height:min(560px,calc(100vh - 32px));display:flex;flex-direction:column;background:var(--sf,#1a1a1a);color:var(--tx,#fff);border:1px solid var(--bd,#555);border-radius:14px;box-shadow:0 10px 34px #0009;overflow:hidden}
+#pyp[hidden],#pyb[hidden]{display:none}
+.pyh{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--bd,#555)}
+.pyh img{width:52px}.pyh b{flex:1;font-size:17px}
+#pylog{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+#pylog>*{flex:none}
+.pym{align-self:flex-start;max-width:90%;padding:8px 12px;border-radius:14px;background:var(--sf2,#2a2a2a);font-size:14px;overflow-wrap:anywhere}
+.pym.me{align-self:flex-end;border:1px solid var(--ac,#e33)}
+.pyv{display:flex;gap:8px;text-align:left;padding:6px;width:100%;align-items:flex-start}
+.pyv img{width:104px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;flex:none}
+.pyv span{font-size:12px;min-width:0;overflow-wrap:anywhere}.pyv b{display:block;font-size:13px}
+.pychips{display:flex;flex-wrap:wrap;gap:6px}.pychips button{font-size:12px}
+#pyf{display:flex;gap:6px;padding:8px 10px 4px}#pyq{flex:1;min-width:0}
+.pyfoot{padding:0 12px 8px;font-size:11px;color:var(--mu,#aaa)}.pyfoot input{width:auto;margin:0 6px 0 0;vertical-align:middle}
+</style>
+<button id="pyb" type="button" aria-label="Ask Petey what to watch"><img alt=""><span>Ask Petey</span></button>
+<section id="pyp" role="dialog" aria-label="Petey" hidden>
+  <div class="pyh"><img alt=""><b>Petey</b><button id="pyx" type="button" aria-label="Close Petey">×</button></div>
+  <div id="pylog" aria-live="polite"></div>
+  <form id="pyf"><input id="pyq" maxlength="300" autocomplete="off" placeholder="What do you want to watch?" aria-label="What do you want to watch?"><button class="pri" id="pygo">Go</button></form>
+  <div class="pyfoot"><label><input type="checkbox" id="pylikes"> Use what I usually watch</label><br>Your request (and, if ticked, a few interest words) goes to your PTTube server and the search sources.</div>
+</section>
+<script>
+(function(){
+const log=$('#pylog'),panel=$('#pyp'),btn=$('#pyb'),input=$('#pyq');
+const car=document.querySelector('.logo svg.mark>image');
+if(car)document.querySelectorAll('#pyb img,.pyh img').forEach(i=>i.src=car.getAttribute('href'));
+let last=null,busy=false,greeted=false,noAI=false;
+$('#pylikes').checked=S.peteyLikes!==false;
+$('#pylikes').onchange=e=>{S.peteyLikes=e.target.checked;saveS()};
+const likes=()=>S.peteyLikes===false?[]:Object.entries(INT).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k])=>k.replace(/^@/,''));
+function add(el){log.appendChild(el);log.scrollTop=log.scrollHeight;return el}
+function say(t,me){const d=document.createElement('div');d.className='pym'+(me?' me':'');d.textContent=t;return add(d)}
+function chips(list){const d=document.createElement('div');d.className='pychips';list.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>ask(t);d.appendChild(b)});add(d)}
+function open(){panel.hidden=false;btn.hidden=true;if(!greeted){greeted=true;say("Beep beep! I'm Petey. Tell me what you feel like watching, how long you've got, and anything to leave out.");chips(['Surprise me','Something relaxing, about 20 minutes','Science explained, under 10 minutes'])}input.focus()}
+function close(){panel.hidden=true;btn.hidden=false;btn.focus()}
+btn.onclick=open;$('#pyx').onclick=close;
+// keep typing in Petey away from the player's keyboard shortcuts
+panel.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')close()});
+
+/* word-based reading of a request, used when the server has no AI */
+function localPlan(text){
+  let t=' '+text.toLowerCase().replace(/[’']/g,'')+' ';
+  const p={queries:[],minMin:0,maxMin:0,exclude:[],shorts:false};
+  const num=(n,u)=>/^h/.test(u)?(/^an?$/.test(n)?1:+n)*60:(/^an?$/.test(n)?1:+n);
+  const N='(\\d+(?:\\.\\d+)?|an?)[ -]*(hours?|hrs?|h|minutes?|mins?|m)\\b';
+  const cut=(re,fn)=>{t=t.replace(re,(...m)=>{fn(...m);return' '})};
+  cut(new RegExp('\\b(?:under|less than|shorter than|at most|no more than|no longer than|max)\\s+'+N,'g'),(_,n,u)=>p.maxMin=num(n,u));
+  cut(new RegExp('\\b(?:over|more than|longer than|at least)\\s+'+N,'g'),(_,n,u)=>p.minMin=num(n,u));
+  cut(new RegExp('(?:\\b(?:about|around|roughly|for|ive got|i have)\\s+)?\\b'+N+'(?:\\s+long)?','g'),(_,n,u)=>{const x=num(n,u);p.minMin=x*.6;p.maxMin=x*1.4});
+  cut(/\bshorts\b/g,()=>{p.shorts=true;p.maxMin=1});
+  cut(/\b(?:short|quick)\b(?! (?:film|stor))/g,()=>{if(!p.maxMin)p.maxMin=8});
+  cut(/\blong(?:er)?(?: videos?)?\b/g,()=>{if(!p.minMin)p.minMin=20});
+  cut(/\b(?:no|not|without|except|nothing about|dont want(?: any)?)\s+([a-z0-9]+)/g,(_,w)=>p.exclude.push(w));
+  const fill=new Set('i im me my we want wanna would like to watch see show find give get bring play some something anything video videos clip clips about on of a an the for please petey can could you feel feeling in mood and or but with that is are be it lets am really kind today tonight now surprise recommend suggest good more shorter another again'.split(' '));
+  const q=t.replace(/[^a-z0-9À-￿ ]+/g,' ').split(/\s+/).filter(w=>w&&!fill.has(w)).join(' ');
+  if(q)p.queries.push(q);
+  return p;
+}
+async function aiPlan(text){
+  if(noAI||S.builtin===false)return null;
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),12000);
+  try{
+    const r=await fetch(api('petey'),{method:'POST',headers:{'content-type':'application/json'},signal:ac.signal,body:JSON.stringify({q:text,prev:last?last.text:'',likes:likes()})});
+    if(r.status===404||r.status===501){noAI=true;return null}
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const p=await r.json();return p&&Array.isArray(p.queries)&&p.queries.length?p:null;
+  }catch(e){plog('petey','AI planning failed',false,0,conciseError(e));return null}
+  finally{clearTimeout(timer)}
+}
+async function plan(text){
+  const ai=await aiPlan(text);if(ai)return{...ai,ai:true};
+  const p=localPlan(text);
+  const follow=last&&/^\s*(?:(?:something|anything|make it|a bit|even)\s+)?(shorter|longer|more|another|again)\b/i.exec(text);
+  if(follow){const o=last.plan,w=follow[1].toLowerCase();
+    if(!p.queries.length)p.queries=o.queries;p.exclude=[...new Set([...o.exclude,...p.exclude])];
+    if(w==='shorter'){p.minMin=0;p.maxMin=(o.maxMin||16)/2}else if(w==='longer'){p.maxMin=0;p.minMin=o.maxMin||(o.minMin||10)*2}
+    else if(!p.minMin&&!p.maxMin){p.minMin=o.minMin;p.maxMin=o.maxMin}}
+  if(!p.queries.length){const l=likes();p.queries=l.length?l.sort(()=>Math.random()-.5).slice(0,3):['interesting documentary','funny moments','how it is made']}
+  return p;
+}
+async function find(p){
+  const lists=await Promise.allSettled(p.queries.slice(0,3).map(q=>search(q)));
+  if(lists.every(x=>x.status==='rejected'))throw lists[0].reason;
+  const L=lists.map(x=>x.status==='fulfilled'?x.value:[]),seen=new Set(),all=[];
+  for(let n=0;n<25;n++)for(const l of L){const i=l[n];if(i&&VID.test(i.id||'')&&(!i.t||i.t==='v')&&!seen.has(i.id)){seen.add(i.id);all.push(i)}}
+  const out=p.exclude.map(w=>String(w).toLowerCase().replace(/s$/,'')).filter(w=>w.length>1);
+  const ok=all.filter(i=>!blocked(i)&&!out.some(w=>((i.title||'')+' '+(i.author||'')).toLowerCase().includes(w)));
+  const watched=new Set(D.history.map(h=>h.id));
+  const fits=ok.filter(i=>{const d=+i.dur||0;
+    if(!p.shorts&&(i.short||(d>0&&d<=60)))return false;
+    if(p.shorts)return d>0&&d<=180;
+    return!((p.minMin&&!(d>=p.minMin*60))||(p.maxMin&&!(d>0&&d<=p.maxMin*60)))});
+  // search order matters most; interests nudge it, and things already watched sink
+  const rank=a=>a.map((i,n)=>({i,s:-n+(S.peteyLikes===false?0:Math.max(-6,Math.min(6,intScore(i))))-(watched.has(i.id)?50:0)})).sort((x,y)=>y.s-x.s).map(x=>x.i);
+  return{fits:rank(fits),other:rank(ok)};
+}
+function card(i){
+  const b=document.createElement('button');b.type='button';b.className='pyv';
+  b.innerHTML=`<img referrerpolicy="no-referrer" loading="lazy" src="${esc(i.thumb||thumb(i.id))}" alt=""><span><b>${esc(i.title)}</b>${esc(i.author||'')}${i.dur?' · '+fmt(i.dur):''}</span>`;
+  b.onclick=()=>{play({...i,thumb:i.thumb||thumb(i.id)});close();scrollTo({top:0,behavior:'smooth'})};
+  return b;
+}
+async function ask(text){
+  text=String(text||'').trim();if(!text||busy)return;
+  busy=true;$('#pygo').disabled=true;say(text,true);input.value='';
+  const wait=say('Revving up…');
+  try{
+    const p=await plan(text);p.exclude=p.exclude||[];
+    const r=await find(p);let list=r.fits,note='';
+    if(!list.length&&r.other.length){list=r.other;note=" Nothing matched the length you asked for, so here's the closest I found."}
+    last={text,plan:p};wait.remove();
+    if(!list.length){say(S.edu.on?"I couldn't find anything the classroom filter allows. Try asking another way.":"I came up empty. Try asking another way.");return}
+    const shown=p.queries.filter(q=>!blocked({title:q}));
+    say((shown.length?'I searched for '+shown.map(q=>'“'+q+'”').join(', ')+'.':'Here is what I found.')+note+(p.ai?'':noAI||S.builtin===false?' (Simple mode: AI is not set up.)':' (Simple mode this time.)'));
+    const first=say('Top picks:');list.slice(0,6).forEach(i=>add(card(i)));
+    if(list.length>6){const b=document.createElement('button');b.type='button';b.textContent='Show all '+list.length+' on the main page';
+      b.onclick=()=>{leaveHome();closeChan();hideStage();renderGrid(list,'Petey found: '+text);close();scrollTo({top:0,behavior:'smooth'})};add(b)}
+    log.scrollTop=first.offsetTop-log.offsetTop-60;
+  }catch(e){wait.remove();say("I couldn't reach the search servers. Check your connection or the server settings, then try again.");plog('petey','search failed',false,0,conciseError(e))}
+  finally{busy=false;$('#pygo').disabled=false}
+}
+$('#pyf').onsubmit=e=>{e.preventDefault();ask(input.value)};
+window.ptPeteyPlan=localPlan;
+})();
+</script>
 </body>
 </html>
