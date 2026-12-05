@@ -2,6 +2,8 @@
   "name": "pttube",
   "main": "worker.js",
   "compatibility_date": "2025-03-01",
+  "placement": { "region": "aws:us-east-1" },
+  "ai": { "binding": "AI" },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
