@@ -138,6 +138,10 @@ textarea{min-height:70px;font:13px ui-monospace,Menlo,monospace}
 .tchip{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;border:1px solid var(--bd);border-radius:999px;background:var(--sf2)}
 .tchip.pin{border-color:var(--ac)}.tchip button{padding:0 7px;border-radius:999px;font-size:12px;line-height:20px}
 #tadd{display:flex;gap:8px}#tadd input{flex:1}
+#fysub.hide,#movies.hide{display:none}#fysub{margin:0 0 12px}
+#movies{margin:0 0 22px}#movies h3{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}#movies h3 small{font-weight:400}
+.mvadd{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.mvadd input{flex:1;min-width:220px;width:auto}
+#mvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
 .htabs{display:flex;gap:6px;margin:0 0 12px}.htabs.hide,#trend.hide{display:none}.htabs button{padding:6px 16px}
 .htabs button.on,.tchip.pick.on{background-image:var(--btnon,none);box-shadow:var(--btnonsh,none);text-shadow:none;background-color:var(--ac);color:var(--bg)}
 .tchip.pick{cursor:pointer;padding:4px 12px}.tchip.pick small{color:inherit;opacity:.7;margin-left:4px}
@@ -999,6 +1003,10 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
     <div id="cmt" class="hide"><h3>Comments <small id="cmtn"></small></h3><div id="cmts"></div><div id="cmtl"></div><button id="cmtm" type="button" style="display:none">Load more</button><small class="cmro">View only</small></div>
     <div id="htabs" class="htabs hide"><button type="button" data-h="foryou">For you</button><button type="button" data-h="saved">Saved</button><button type="button" data-h="playlists">Playlists</button><button type="button" data-h="subs">Subscriptions</button><button type="button" data-h="trending">Trending</button></div>
     <div id="trend" class="hide"><div id="trchips" class="tchips"></div><small class="note" id="trnote"></small></div>
+    <div id="fysub" class="tchips hide"><button type="button" class="tchip pick" data-fs="suggested">Suggested</button><button type="button" class="tchip pick" data-fs="movies">Movies</button></div>
+    <div id="movies" class="hide"><h3>Movies <small>full-length movies made by YouTubers</small></h3>
+      <div class="mvadd"><input id="mvin" type="text" placeholder="Paste a YouTube link to add a movie…" autocomplete="off"><button type="button" id="mvadd">Add</button><button type="button" id="mvreset" title="Go back to the three starting movies">Reset to defaults</button></div>
+      <div id="mvgrid"></div></div>
     <div id="feedwrap" class="hide"><h3><span id="ft">Up next</span><button id="bfeedref" type="button" title="Fetch fresh suggestions">Refresh</button><button id="btopics" type="button" title="Add or remove the topics PTTube leans toward">Topics</button></h3><div id="feed"></div></div>
     <div id="diagtools" style="padding:14px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
       <button id="bdiag" type="button">Run browser diagnostics</button>
@@ -4214,5 +4222,80 @@ still.addEventListener('change',run);run();
 @media(prefers-reduced-motion:reduce){[data-theme=silent] body::after{animation:none}}
 </style>
 <script>(function(){const c=document.querySelector('.logo svg.mark>image');if(c)document.documentElement.style.setProperty('--ptcar','url("'+c.getAttribute('href')+'")')})();</script>
+
+<script>
+/* ---------- For you > Movies: YouTuber-made movies, three defaults you can add to or remove ---------- */
+const MV_DEF=['EgzWLBCQUtI','pT91x9THu28','ACurzdi_Ykw'];
+let MV=(()=>{try{const x=JSON.parse(localStorage.getItem('pt_movies')||'null');if(x&&Array.isArray(x.list))return x}catch(e){}return{list:MV_DEF.map(id=>({id}))}})();
+let FY=(()=>{try{return localStorage.getItem('pt_fysub')==='movies'?'movies':'suggested'}catch(e){return'suggested'}})();
+const mvSave=()=>{try{localStorage.setItem('pt_movies',JSON.stringify(MV))}catch(e){}};
+const mvOn=()=>HOME==='foryou'&&FY==='movies';
+async function mvMeta(id){
+  const u='https://www.youtube.com/watch?v='+id;
+  for(const ep of['https://www.youtube.com/oembed?format=json&url=','https://noembed.com/embed?url=']){
+    try{const d=await jget(ep+encodeURIComponent(u),8000);if(d&&d.title)return{title:d.title,author:d.author_name||''}}catch(e){}
+  }
+  try{const r=await search(id);const m=(r||[]).find(x=>x&&x.id===id);if(m&&m.title)return{title:m.title,author:m.author||'',dur:m.dur||0}}catch(e){}
+  return null;
+}
+let mvBusy=false;
+async function mvResolve(){
+  if(mvBusy)return;mvBusy=true;
+  try{for(const m of MV.list.slice()){
+    if(m.title||m.tried)continue;
+    const r=await mvMeta(m.id);m.tried=!r;if(r)Object.assign(m,r);mvSave();if(mvOn())mvDraw(true);
+  }}finally{mvBusy=false}
+}
+function mvDraw(keepResolve){
+  const g=$('#mvgrid');if(!g)return;
+  let hidden=0;const vis=[];
+  MV.list.forEach((m,n)=>{if(m.title&&blocked({title:m.title,author:m.author||'',dur:m.dur||0}))hidden++;else vis.push([m,n])});
+  g.innerHTML=vis.map(([m,n])=>`<div class="card" data-mv="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(thumb(m.id))}" alt=""><span>${fmt(m.dur)}</span></div>
+    <div class="cb"><p>${esc(m.title||'Loading title…')}</p><small>${esc(m.author||'')}</small></div>
+    <div class="ca"><button data-a="q">+ Queue</button><button data-a="f">Save</button><button data-a="p">+ Playlist</button><button data-a="x" title="Remove from Movies">Remove</button></div></div>`).join('')
+    +(hidden?`<div class="empty" style="grid-column:1/-1">${hidden} movie${hidden>1?'s':''} hidden by the classroom filter.</div>`:'')
+    ||'<div class="empty" style="grid-column:1/-1">No movies yet. Paste a YouTube link above to add one, or press Reset to defaults.</div>';
+  if(!keepResolve)mvResolve();
+}
+const mvItem=m=>({id:m.id,title:m.title||'',author:m.author||'',dur:m.dur||0,thumb:thumb(m.id)});
+function mvShow(){
+  const on=HOME==='foryou';
+  $('#fysub').classList.toggle('hide',!on);
+  document.querySelectorAll('#fysub button').forEach(b=>b.classList.toggle('on',b.dataset.fs===FY));
+  const mv=on&&FY==='movies';
+  $('#movies').classList.toggle('hide',!mv);
+  if(mv){$('#feedwrap').classList.add('hide');$('#gt').style.display='none';$('#grid').style.display='none';mvDraw()}
+}
+// keep the existing home logic, then layer the Movies area on top of it
+const mvHomeTab=homeTab;homeTab=function(name){mvHomeTab(name);mvShow()};
+const mvLeave=leaveHome;leaveHome=function(){mvLeave();$('#fysub').classList.add('hide');$('#movies').classList.add('hide')};
+const mvFeed=renderFeed;renderFeed=function(items,title){mvFeed(items,title);if(mvOn())$('#feedwrap').classList.add('hide')};
+document.querySelectorAll('#htabs button').forEach(b=>b.onclick=()=>homeTab(b.dataset.h));
+$('#fysub').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  FY=b.dataset.fs==='movies'?'movies':'suggested';try{localStorage.setItem('pt_fysub',FY)}catch(x){}
+  if(FY==='suggested'){homeTab('foryou')}else mvShow();
+});
+$('#mvgrid').addEventListener('click',e=>{
+  const c=e.target.closest('[data-mv]');if(!c)return;const m=MV.list[+c.dataset.mv];if(!m)return;
+  const a=e.target.dataset.a,i=mvItem(m);
+  if(a==='q'){addTo('queue',i);e.stopPropagation();return}
+  if(a==='f'){addTo('favs',i);e.stopPropagation();return}
+  if(a==='p'){plChoose(i);e.stopPropagation();return}
+  if(a==='x'){MV.list.splice(+c.dataset.mv,1);mvSave();mvDraw(true);e.stopPropagation();return}
+  play(i);scrollTo({top:0,behavior:'smooth'});
+});
+function mvAdd(){
+  const inp=$('#mvin'),ids=[...new Set(inp.value.split(/[\s,]+/).map(x=>idFrom(x)).filter(Boolean))];
+  if(!ids.length){inp.focus();return}
+  let n=0;ids.forEach(id=>{if(!MV.list.some(m=>m.id===id)){MV.list.push({id});n++}});
+  inp.value='';mvSave();mvDraw();
+}
+$('#mvadd').onclick=mvAdd;
+$('#mvin').addEventListener('keydown',e=>{if(e.key==='Enter')mvAdd()});
+$('#mvin').addEventListener('paste',()=>setTimeout(()=>{if(idFrom($('#mvin').value))mvAdd()},0));
+$('#mvreset').onclick=()=>{if(confirm('Replace your Movies list with the three starting movies?')){MV={list:MV_DEF.map(id=>({id}))};mvSave();mvDraw()}};
+if(HOME==='foryou')mvShow();
+</script>
 </body>
 </html>
