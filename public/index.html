@@ -98,6 +98,13 @@ h3{margin:0 0 12px;font:700 15px "Bricolage Grotesque",system-ui;color:var(--mu)
 .cb p{margin:0 0 4px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cb small{color:var(--mu)}
 .ca{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}
+.chm{position:absolute;top:50%;width:2px;height:8px;margin:-4px 0 0 -1px;background:#000b;pointer-events:none;z-index:2}
+#pchn{margin-left:10px;opacity:.85;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
+#chaps{margin:0 0 16px;padding:12px 14px;background:var(--sf);border:1px solid var(--bd);border-radius:var(--r)}#chaps.hide{display:none}
+#chaps h3{margin:0 0 8px}#chlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 14px}
+#chlist a{display:flex;gap:10px;padding:5px 6px;border-radius:6px;text-decoration:none;color:var(--tx)}#chlist a:hover{background:var(--sf2)}
+#chlist a b{color:var(--ac);font-weight:600;min-width:46px;font-variant-numeric:tabular-nums}#chlist a.on{background:var(--sf2);box-shadow:inset 3px 0 0 var(--ac)}
+@media(max-width:600px){#pchn{display:none}}
 #plbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}#plbar[hidden]{display:none}#plbar b{flex:1;min-width:140px;overflow-wrap:anywhere}
 .plbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 4px}.plbtns input{flex:1;min-width:160px;width:auto}
 .plrow{display:flex;gap:10px;align-items:center;padding:6px;border:1px solid var(--bd,#8884);border-radius:10px;cursor:pointer}.plrow.cur{border-color:var(--ac,#e33);border-width:2px}
@@ -775,14 +782,30 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
 [data-theme=xmb] button.on,[data-theme=xmb] button.pri{background:#ffffff;color:#0c3d8a}
 [data-theme=xmb] .card,[data-theme=xmb] aside,[data-theme=xmb] dialog{background-color:#12408fcc}
 
-/* ---- BLADES DASHBOARD ---- */
-[data-theme=x360]{--bg:#e9ece6;--sf:#ffffff;--sf2:#e0e5da;--tx:#1f2a1f;--mu:#667060;--ac:#6bb000;--ac2:#2b2b2b;--bd:#b7c0ae;--r:8px;
- --bgtex:radial-gradient(ellipse at top,#ffffff 0,#e9ece6 60%,#cfd6c6);--bgsz:100% 100%;--bgatt:fixed;
+/* ---- BLADES DASH (PARODY) ---- */
+/* Original take on the "tall panels side by side" idea: silver slats, tangerine active blade, no copied artwork. */
+[data-theme=x360]{--bg:#e7ece6;--sf:#fbfdfa;--sf2:#dde5db;--tx:#1d2620;--mu:#5f6d62;--ac:#d85a00;--ac2:#2f7d32;--bd:#b9c6b8;--r:10px;
+ --bgtex:repeating-linear-gradient(90deg,#ffffff00 0 118px,#00000010 118px 120px,#ffffffb0 120px 122px),linear-gradient(#f5f8f4,#dfe6dd 62%,#c3cec2);--bgsz:auto,100% 100%;--bgatt:fixed;
  --pansh:inset 0 1px 0 #fff,0 2px 8px #0002;
- --hdrline:linear-gradient(90deg,#7ec400,#4a8a00);--hdrh:4px;--hdry:-1px;
- --btn:linear-gradient(#ffffff,#dfe5d6);
- --btnon:linear-gradient(#8bd400,#5a9a00);}
-[data-theme=x360] button.on,[data-theme=x360] button.pri{color:#fff;text-shadow:0 1px 0 #2b5400}
+ --hdrline:repeating-linear-gradient(90deg,#ff9a2e 0 58px,#0000 58px 64px);--hdrh:5px;--hdry:-1px;
+ --btn:linear-gradient(#ffffff,#dbe3d8);
+ --btnon:linear-gradient(#ff9a2e,#d85a00);}
+[data-theme=x360] button.on,[data-theme=x360] button.pri{color:#fff;text-shadow:0 1px 1px #7a2e00}
+[data-theme=x360] button{border-radius:999px}
+[data-theme=x360] button:hover{border-color:#ff9a2e}
+/* the blades: home tabs become tall slabs; the active one rises, widens and lights up */
+[data-theme=x360] .htabs{align-items:flex-end;gap:8px;height:150px;margin-bottom:18px;overflow:visible}
+[data-theme=x360] .htabs button{writing-mode:vertical-rl;width:44px;height:126px;padding:12px 6px;border-radius:18px 18px 6px 6px;letter-spacing:.03em;font-size:14px;font-weight:600;
+ background-image:linear-gradient(100deg,#ffffffd0 0 22%,#ffffff00 22%),linear-gradient(#eef3ec,#cfd9cd);box-shadow:inset 0 1px 0 #fff,2px 0 0 #b9c6b8,-2px 0 0 #b9c6b8;transition:height .18s,width .18s}
+[data-theme=x360] .htabs button:hover{height:136px}
+[data-theme=x360] .htabs button.on{width:66px;height:150px;color:#fff;background-image:linear-gradient(100deg,#ffffff70 0 20%,#ffffff00 20%),linear-gradient(#ffab4a,#d85a00);box-shadow:inset 0 1px 0 #ffd9a8,2px 0 0 #a84700,-2px 0 0 #a84700,0 6px 16px #d85a0055}
+/* panels are blades too: rounded shoulders, glossy top edge, slim side rails */
+[data-theme=x360] #stage,[data-theme=x360] aside,[data-theme=x360] .card,[data-theme=x360] dialog{border-radius:22px 22px 8px 8px;border-inline:3px solid #cdd8cb;box-shadow:inset 0 1px 0 #fff,inset 0 34px 40px -30px #ffffff,0 3px 10px #0002}
+[data-theme=x360] .card:hover{border-inline-color:#ff9a2e}
+[data-theme=x360] .tabs button{border-radius:14px 14px 4px 4px}
+[data-theme=x360] .tabs button.on{box-shadow:inset 0 -3px 0 #8a3a00}
+[data-theme=x360] input,[data-theme=x360] select,[data-theme=x360] textarea{border-radius:999px}
+@media(max-width:700px){[data-theme=x360] .htabs{height:140px}[data-theme=x360] .htabs button{height:118px;width:40px}[data-theme=x360] .htabs button.on{height:140px;width:56px}}
 
 /* ---- TEAL DESKTOP 95 ---- */
 [data-theme=win95]{--bg:#008080;--sf:#c0c0c0;--sf2:#dcdcdc;--tx:#000000;--mu:#404040;--ac:#000080;--ac2:#800000;--bd:#808080;--r:0px;
@@ -943,7 +966,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
               <button id="pfwd" class="py sm" type="button" title="Forward 10 seconds (L)" aria-label="Forward 10 seconds">+10</button>
               <button id="pmute" class="pb" type="button" title="Mute (M)" aria-label="Mute"></button>
               <input id="pvol" type="range" min="0" max="1" step="0.02" value="1" aria-label="Volume">
-              <span id="ptime">0:00 / 0:00</span>
+              <span id="ptime">0:00 / 0:00</span><span id="pchn"></span>
               <span class="pgrow"></span>
               <span class="pccwrap"><button id="pccb" class="pb" type="button" title="Subtitles (C)" aria-label="Subtitles" hidden>CC</button><div id="pccm" hidden></div></span>
               <button id="ppip" class="pb" type="button" title="Picture-in-picture (I)" aria-label="Picture in picture"><svg viewBox="0 0 24 24"><path d="M19 7H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zm-1 6h-5v-3h5z"/></svg></button>
@@ -966,6 +989,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
       <div id="plbar" hidden><b id="plbname"></b><button type="button" id="plbprev">⏮ Previous</button><button type="button" id="plbnext">Next ⏭</button><button type="button" id="plbshuf">Shuffle</button><button type="button" id="plbrep">Repeat</button><button type="button" id="plbstop" title="Stop following the playlist">×</button></div>
       <div id="msg"></div>
     </div>
+    <div id="chaps" class="hide"><h3>Chapters</h3><div id="chlist"></div></div>
     <div id="desc" class="hide"><h3>Description</h3><div id="desctx"></div></div>
     <div id="cmt" class="hide"><h3>Comments <small id="cmtn"></small></h3><div id="cmts"></div><div id="cmtl"></div><button id="cmtm" type="button" style="display:none">Load more</button><small class="cmro">View only</small></div>
     <div id="htabs" class="htabs hide"><button type="button" data-h="foryou">For you</button><button type="button" data-h="saved">Saved</button><button type="button" data-h="playlists">Playlists</button><button type="button" data-h="subs">Subscriptions</button><button type="button" data-h="trending">Trending</button></div>
@@ -998,7 +1022,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <h2 style="margin-top:0;font-family:'Bricolage Grotesque',system-ui">Settings</h2>
   <label>Theme</label>
   <label class="chk"><input type="checkbox" id="s_legacy"> Use the browser's default video player (legacy)</label>
-  <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option><option value="wii">Wii Channels</option><option value="nes">NES Console</option><option value="gameboy">Game Boy</option><option value="luna">Luna Hills</option><option value="aero">Aero Glass</option><option value="towers">Blue Towers</option><option value="swirl">Dreamcast Swirl</option><option value="c64">C64 Blue</option><option value="platinum">Platinum</option><option value="arcade">Arcade Carpet</option><option value="xbox">Xbox 2001</option><option value="jolly">Frutiger Jolly</option><option value="eclipse">Eclipse</option><option value="ironman">Iron Man</option><option value="parappa">PaRappa Pop</option><option value="spidey">Spider-Man</option><option value="astro">Astro Bot</option><option value="mario">Super Mario</option><option value="ps1">PlayStation 1994</option><option value="action">Action Movie</option><option value="pencil">Paper and Pencil<option value="gamecube">GameCube Indigo<option value="n64">N64 Primary<option value="snes">Super Famicom 16-Bit<option value="genesis">Mega Drive Night<option value="xmb">Cross Media Wave<option value="x360">Blades Dashboard<option value="win95">Teal Desktop 95<option value="sys7">Monochrome Desktop<option value="amiga">Workbench Blue<option value="tron">Grid Legacy<option value="replicant">Neon Rain City<option value="lcars">Starship Console<option value="pokedex">Pocket Monster Dex<option value="hyrule">Hyrule Parchment<option value="blocks">Blocky Overworld<option value="halo">Ring World<option value="pipboy">Vault Terminal<option value="aperture">Test Chamber<option value="sonic">Green Hill Zone<option value="persona">Phantom Calling Card</option><option value="cottoncandy">Cotton Candy</option><option value="tropical">Tropical</option><option value="flannel">Flannel</option><option value="dvd">DVD Video</option><option value="ferrari">Ferrari (Style)</option><option value="porsche">Porsche (Style)</option><option value="mclaren">McLaren (Style)</option><option value="dungeon">Pixel Dungeon</option><option value="cardboard">Cardboard</option><option value="cruiserlove">PT Cruiser Lovers</option><option value="wooly">Wooly</option><option value="silent">Silent Film</option></select>
+  <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option><option value="wii">Wii Channels</option><option value="nes">NES Console</option><option value="gameboy">Game Boy</option><option value="luna">Luna Hills</option><option value="aero">Aero Glass</option><option value="towers">Blue Towers</option><option value="swirl">Dreamcast Swirl</option><option value="c64">C64 Blue</option><option value="platinum">Platinum</option><option value="arcade">Arcade Carpet</option><option value="xbox">Xbox 2001</option><option value="jolly">Frutiger Jolly</option><option value="eclipse">Eclipse</option><option value="ironman">Iron Man</option><option value="parappa">PaRappa Pop</option><option value="spidey">Spider-Man</option><option value="astro">Astro Bot</option><option value="mario">Super Mario</option><option value="ps1">PlayStation 1994</option><option value="action">Action Movie</option><option value="pencil">Paper and Pencil<option value="gamecube">GameCube Indigo<option value="n64">N64 Primary<option value="snes">Super Famicom 16-Bit<option value="genesis">Mega Drive Night<option value="xmb">Cross Media Wave<option value="x360">Blades Dash (parody)<option value="win95">Teal Desktop 95<option value="sys7">Monochrome Desktop<option value="amiga">Workbench Blue<option value="tron">Grid Legacy<option value="replicant">Neon Rain City<option value="lcars">Starship Console<option value="pokedex">Pocket Monster Dex<option value="hyrule">Hyrule Parchment<option value="blocks">Blocky Overworld<option value="halo">Ring World<option value="pipboy">Vault Terminal<option value="aperture">Test Chamber<option value="sonic">Green Hill Zone<option value="persona">Phantom Calling Card</option><option value="cottoncandy">Cotton Candy</option><option value="tropical">Tropical</option><option value="flannel">Flannel</option><option value="dvd">DVD Video</option><option value="ferrari">Ferrari (Style)</option><option value="porsche">Porsche (Style)</option><option value="mclaren">McLaren (Style)</option><option value="dungeon">Pixel Dungeon</option><option value="cardboard">Cardboard</option><option value="cruiserlove">PT Cruiser Lovers</option><option value="wooly">Wooly</option><option value="silent">Silent Film</option></select>
   <div class="row" style="margin-top:8px"><button type="button" id="s_fs">Fullscreen</button></div><small id="s_fsmsg"></small>
   <label>SponsorSkip</label>
   <label class="chk"><input type="checkbox" id="s_sb"> Skip sponsor segments automatically</label>
@@ -1013,6 +1037,10 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
     <label class="chk"><input type="checkbox" data-sb="filler"> Filler and tangents</label>
   </div>
   <small>Segments are marked by volunteers, so not every video has them. When this is on, PTTube asks SponsorBlock using only a short piece of a scrambled (hashed) video ID. Uses SponsorBlock data from <a href="https://sponsor.ajay.app/" target="_blank" rel="noopener">https://sponsor.ajay.app/</a> (CC BY-NC-SA 4.0). Shorts view is not affected.</small>
+  <label>Not interested</label>
+  <small id="ni_msg"></small><div class="row" style="margin-top:6px"><button id="ni_reset" type="button">Show hidden videos again</button></div>
+  <label>Chapters</label>
+  <label class="chk"><input type="checkbox" id="s_chap"> Show chapters from the video description (seek bar marks, list, [ and ] keys)</label>
   <label>Reliability</label>
   <small id="r_status">Checking the built-in server…</small>
   <label class="chk"><input type="checkbox" id="r_cache"> Keep recent results, and show them if the servers are down</label>
@@ -1087,6 +1115,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <div style="text-align:right"><button type="button" id="plclose">Done</button></div></dialog>
 <dialog id="khelp"><h3 style="margin:0 0 10px">Keyboard shortcuts</h3><table>
 <tr><td><kbd>Space</kbd> / <kbd>K</kbd></td><td>Play / pause (hold Space for 2× speed)</td></tr>
+<tr><td><kbd>[</kbd> / <kbd>]</kbd></td><td>Previous / next chapter</td></tr>
 <tr><td><kbd>C</kbd></td><td>Subtitles on / off (when available)</td></tr>
 <tr><td><kbd>J</kbd> <kbd>L</kbd></td><td>Back / forward 10s</td></tr>
 <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Back / forward 5s</td></tr>
@@ -1695,13 +1724,13 @@ let feedItems=[], feedFor=null;
 const slim=i=>({id:i.id,title:i.title,author:i.author,dur:i.dur});
 const cleanRel=(arr,skip)=>{const seen=new Set(skip),out=[];(arr||[]).forEach(i=>{if(i&&VID.test(i.id||'')&&i.title&&!seen.has(i.id)){seen.add(i.id);out.push(slim(i))}});return out};
 function renderFeed(items,title){
-  const vis=items.filter(i=>!blocked(i)).slice(0,48);feedItems=vis;
+  const vis=items.filter(i=>!blocked(i)&&!dismissed(i)).slice(0,48);feedItems=vis;
   $('#feedwrap').classList.toggle('hide',!vis.length);
   if(!vis.length){$('#feed').innerHTML='';return}
   $('#ft').textContent=title;
   $('#feed').innerHTML=vis.map((i,n)=>`<div class="card" data-n="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(thumb(i.id))}" alt=""><span>${fmt(i.dur)}</span></div>
     <div class="cb"><p>${esc(i.title)}</p><small class="${i.author?'ch':''}" data-cid="${esc(i.cid||'')}" data-cn="${esc(i.author||'')}">${esc(i.author)}</small></div>
-    <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button><button data-a="p" data-n="${n}">+ Playlist</button></div></div>`).join('');
+    <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button><button data-a="p" data-n="${n}">+ Playlist</button>${niBtn(i,n)}</div></div>`).join('');
 }
 // Mix the suggestions from your recent videos (newest first, round-robin), hiding anything already watched or queued.
 function forYou(){
@@ -1762,11 +1791,11 @@ function home(){homeTab(forYou().length?'foryou':'trending')}
 function renderGrid(items,title){
   $('#gt').textContent=title;
   const vis=[];let hidden=0;
-  items.forEach(i=>{blocked(i)?hidden++:vis.push(i)});
+  items.forEach(i=>{if(dismissed(i))return;blocked(i)?hidden++:vis.push(i)});
   results=vis;
   $('#grid').innerHTML=vis.map((i,n)=>`<div class="card" data-n="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(i.thumb||thumb(i.id))}" alt=""><span>${fmt(i.dur)}</span></div>
     <div class="cb"><p>${esc(i.title)}</p><small class="${i.author?'ch':''}" data-cid="${esc(i.cid||'')}" data-cn="${esc(i.author||'')}">${esc(i.author)}</small></div>
-    <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button><button data-a="p" data-n="${n}">+ Playlist</button></div></div>`).join('')
+    <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button><button data-a="p" data-n="${n}">+ Playlist</button>${niBtn(i,n)}</div></div>`).join('')
     +(hidden?`<div class="empty" style="grid-column:1/-1">${hidden} result${hidden>1?'s':''} hidden by the classroom filter.</div>`:'')
     ||'<div class="empty" style="grid-column:1/-1">No results.</div>';
 }
@@ -1799,6 +1828,19 @@ function playErrorMessage(e) {
   if (e && e.name === 'AbortError') return 'Playback was interrupted before the stream started.';
   return 'The browser could not start playback: ' + conciseError(e);
 }
+
+/* ---------- not interested (long videos) ---------- */
+let NI=new Set();try{NI=new Set(JSON.parse(localStorage.getItem('pt_ni')||'[]'))}catch(e){}
+const saveNI=()=>{try{localStorage.setItem('pt_ni',JSON.stringify([...NI].slice(-3000)))}catch(e){}};
+const isLongItem=i=>!!i&&(i.t==='v'||!i.t)&&!i.live&&!isShortItem(i)&&VID.test(i.id||'');
+const niBtn=(i,n)=>isLongItem(i)?`<button data-a="ni" data-n="${n}" title="Hide this video and show fewer like it">Not interested</button>`:'';
+const dismissed=i=>!!i&&NI.has(i.id)&&!D.favs.some(f=>f.id===i.id);
+function notInterested(i,el){
+  if(!i||!i.id)return;NI.add(i.id);saveNI();intBump(i,-2);
+  if(el){el.style.transition='opacity .2s,transform .2s';el.style.opacity='0';el.style.transform='scale(.96)';setTimeout(()=>el.remove(),200)}
+  ptToast('Hidden. You\'ll see fewer videos like this.');niMsg();
+}
+function niMsg(){const m=$('#ni_msg');if(m)m.textContent=NI.size?NI.size+' hidden video'+(NI.size>1?'s':'')+'.':'No videos hidden.'}
 const isShortItem=i=>!!i&&(!!i.short||((+i.dur||0)>0&&(+i.dur||0)<=60));
 async function play(item,fromList,isDefault){
   if(!isDefault)leaveHome();
@@ -1825,7 +1867,7 @@ async function play(item,fromList,isDefault){
   item={...item,title:s.title||item.title,author:s.author||item.author,cid:s.cid||item.cid||'',dur:s.dur||item.dur,thumb:thumb(item.id)};cur=item;
   const why=blocked(item);if(why){msg('Blocked by classroom filter: '+why);$('#v').removeAttribute('src');$('#t').textContent=item.title;return}
   $('#t').textContent=item.title;setBy(item);document.title=item.title+' · PTTube';
-  cur._s=s;cur._new=true;load();loadFeed(item,s.rel);cmtReset();subsLoad(item,s);descRender();if(!isDefault)watchStart(item);
+  cur._s=s;cur._new=true;load();loadFeed(item,s.rel);cmtReset();subsLoad(item,s);descRender();chapLoad(item,s);if(!isDefault)watchStart(item);
   if(!isDefault){D.history=[item,...D.history.filter(h=>h.id!==item.id)].slice(0,60);saveD()}renderList();
   if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:item.title,artist:item.author,artwork:[{src:thumb(item.id)}]});
     navigator.mediaSession.setActionHandler('nexttrack',next);navigator.mediaSession.setActionHandler('previoustrack',prev)}
@@ -1873,6 +1915,7 @@ $('#grid').addEventListener('click',e=>{
   if(a==='q'){addTo('queue',i);e.stopPropagation();return}
   if(a==='f'){addTo('favs',i);e.stopPropagation();return}
   if(a==='p'){plChoose(i);e.stopPropagation();return}
+  if(a==='ni'){notInterested(i,e.target.closest('.card'));e.stopPropagation();return}
   play(i);scrollTo({top:0,behavior:'smooth'});
 });
 $('#feed').addEventListener('click',e=>{
@@ -1881,6 +1924,7 @@ $('#feed').addEventListener('click',e=>{
   if(a==='q'){addTo('queue',i);e.stopPropagation();return}
   if(a==='f'){addTo('favs',i);e.stopPropagation();return}
   if(a==='p'){plChoose(i);e.stopPropagation();return}
+  if(a==='ni'){notInterested(i,e.target.closest('.card'));e.stopPropagation();return}
   play({...i,thumb:thumb(i.id)});scrollTo({top:0,behavior:'smooth'});
 });
 $('#bfeedref').onclick=()=>{const it=cur||D.history[0];if(!it)return;try{localStorage.setItem('pt_feed',JSON.stringify(loadPool().filter(e=>e.src!==it.id)))}catch(e){}loadFeed(it,null)};
@@ -1943,7 +1987,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='/'){e.preventDefault();$('#q').focus()}
   else if(e.key===' '&&cur){e.preventDefault();v.paused?v.play():v.pause()}
   else if(e.key==='j')v.currentTime-=10;else if(e.key==='l')v.currentTime+=10;
-  else if(e.key==='m')v.muted=!v.muted;else if(e.key==='n')next();else if(e.key==='p')prev();
+  else if(e.key==='['){chapJump(-1)}else if(e.key===']'){chapJump(1)}else if(e.key==='m')v.muted=!v.muted;else if(e.key==='n')next();else if(e.key==='p')prev();
 });
 
 /* ---------- channels ---------- */
@@ -1984,11 +2028,11 @@ function mixCard(i,n){
   if(i.t==='p')return `<div class="card" data-n="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(i.thumb||'')}" alt=""><span>${esc(i.count||'')}</span></div><div class="cb"><p>${esc(i.title)}</p><small>Playlist</small></div></div>`;
   return `<div class="card" data-n="${n}"><div class="th"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(thumb(i.id))}" alt=""><span>${i.live?'LIVE':i.short&&!i.dur?'SHORT':fmt(i.dur)}</span></div>
     <div class="cb"><p>${esc(i.title)}</p><small class="${i.author?'ch':''}" data-cid="${esc(i.cid||'')}" data-cn="${esc(i.author||'')}">${esc(i.author)}</small>${i.meta?`<small style="display:block">${esc(i.meta)}</small>`:''}</div>
-    <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button><button data-a="p" data-n="${n}">+ Playlist</button></div></div>`;
+    <div class="ca"><button data-a="q" data-n="${n}">+ Queue</button><button data-a="f" data-n="${n}">Save</button><button data-a="p" data-n="${n}">+ Playlist</button>${niBtn(i,n)}</div></div>`;
 }
 function renderMixed(items,title,more,group){
   $('#gt').textContent=title;
-  let hidden=0;let vis=items.filter(i=>{if((i.t==='v'||!i.t)&&blocked(i)){hidden++;return false}return true});
+  let hidden=0;let vis=items.filter(i=>{if(dismissed(i))return false;if((i.t==='v'||!i.t)&&blocked(i)){hidden++;return false}return true});
   let heads={};
   if(group){
     const ch=vis.filter(i=>i.t==='c'),sh=vis.filter(i=>i.t!=='c'&&i.short),lg=vis.filter(i=>i.t!=='c'&&!i.short);
@@ -2338,7 +2382,7 @@ $('#diagtools').style.display='flex';
 /* ---------- themes, shortcuts and quality-of-life ---------- */
 const THEMES=['dark','dark-depth','light','light-depth','midnight','paper','sakura','terminal','dusk','cruiser','synthwave','ocean','nord','forest','amber','crimson','oled','leather','woody','wii','nes','gameboy','luna','aero','towers','swirl','c64','platinum','arcade','xbox','jolly','eclipse','ironman','parappa','spidey','astro','mario','ps1','action','pencil','gamecube','n64','snes','genesis','xmb','x360','win95','sys7','amiga','tron','replicant','lcars','pokedex','hyrule','blocks','halo','pipboy','aperture','sonic','persona','cottoncandy','tropical','flannel','dvd','ferrari','porsche','mclaren','dungeon','cardboard','cruiserlove','wooly','silent'];
 function cycleTheme(){const i=THEMES.indexOf(S.theme);S.theme=THEMES[(i+1)%THEMES.length];saveS();applyTheme();$('#s_theme').value=S.theme;
-  const n=({dungeon:'Pixel Dungeon',cardboard:'Cardboard',cruiserlove:'PT Cruiser Lovers',wooly:'Wooly',silent:'Silent Film',cottoncandy:'Cotton Candy',tropical:'Tropical',flannel:'Flannel',dvd:'DVD Video',ferrari:'Ferrari (Style)',porsche:'Porsche (Style)',mclaren:'McLaren (Style)',wii:'Wii Channels',nes:'NES Console',gameboy:'Game Boy',luna:'Luna Hills',aero:'Aero Glass',towers:'Blue Towers',swirl:'Dreamcast Swirl',c64:'C64 Blue',platinum:'Platinum',arcade:'Arcade Carpet',xbox:'Xbox 2001',jolly:'Frutiger Jolly',eclipse:'Eclipse',ironman:'Iron Man',parappa:'PaRappa Pop',spidey:'Spider-Man',astro:'Astro Bot',mario:'Super Mario',ps1:'PlayStation 1994',action:'Action Movie',pencil:'Paper and Pencil',gamecube:'GameCube Indigo',n64:'N64 Primary',snes:'Super Famicom 16-Bit',genesis:'Mega Drive Night',xmb:'Cross Media Wave',x360:'Blades Dashboard',win95:'Teal Desktop 95',sys7:'Monochrome Desktop',amiga:'Workbench Blue',tron:'Grid Legacy',replicant:'Neon Rain City',lcars:'Starship Console',pokedex:'Pocket Monster Dex',hyrule:'Hyrule Parchment',blocks:'Blocky Overworld',halo:'Ring World',pipboy:'Vault Terminal',aperture:'Test Chamber',sonic:'Green Hill Zone',persona:'Phantom Calling Card'})[S.theme]||S.theme.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');$('#btheme').title='Theme: '+n+' (T to switch)';$('#shield').textContent='theme: '+n;setTimeout(applyTheme,1500)}
+  const n=({dungeon:'Pixel Dungeon',cardboard:'Cardboard',cruiserlove:'PT Cruiser Lovers',wooly:'Wooly',silent:'Silent Film',cottoncandy:'Cotton Candy',tropical:'Tropical',flannel:'Flannel',dvd:'DVD Video',ferrari:'Ferrari (Style)',porsche:'Porsche (Style)',mclaren:'McLaren (Style)',wii:'Wii Channels',nes:'NES Console',gameboy:'Game Boy',luna:'Luna Hills',aero:'Aero Glass',towers:'Blue Towers',swirl:'Dreamcast Swirl',c64:'C64 Blue',platinum:'Platinum',arcade:'Arcade Carpet',xbox:'Xbox 2001',jolly:'Frutiger Jolly',eclipse:'Eclipse',ironman:'Iron Man',parappa:'PaRappa Pop',spidey:'Spider-Man',astro:'Astro Bot',mario:'Super Mario',ps1:'PlayStation 1994',action:'Action Movie',pencil:'Paper and Pencil',gamecube:'GameCube Indigo',n64:'N64 Primary',snes:'Super Famicom 16-Bit',genesis:'Mega Drive Night',xmb:'Cross Media Wave',x360:'Blades Dash (parody)',win95:'Teal Desktop 95',sys7:'Monochrome Desktop',amiga:'Workbench Blue',tron:'Grid Legacy',replicant:'Neon Rain City',lcars:'Starship Console',pokedex:'Pocket Monster Dex',hyrule:'Hyrule Parchment',blocks:'Blocky Overworld',halo:'Ring World',pipboy:'Vault Terminal',aperture:'Test Chamber',sonic:'Green Hill Zone',persona:'Phantom Calling Card'})[S.theme]||S.theme.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');$('#btheme').title='Theme: '+n+' (T to switch)';$('#shield').textContent='theme: '+n;setTimeout(applyTheme,1500)}
 $('#btheme').onclick=cycleTheme;
 
 // resume where you left off
@@ -2429,7 +2473,7 @@ const seekEl=$('#pseek');let seeking=false;
 const seekFrac=e=>{const r=seekEl.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))};
 const seekTo=e=>{if(isFinite(v.duration)&&v.duration>0){v.currentTime=seekFrac(e)*v.duration;plProg()}};
 seekEl.addEventListener('pointerdown',e=>{seeking=true;seekEl.classList.add('drag');try{seekEl.setPointerCapture(e.pointerId)}catch(_){}seekTo(e)});
-seekEl.addEventListener('pointermove',e=>{if(seeking)seekTo(e);const tip=$('#ptip');if(isFinite(v.duration)){tip.textContent=ptime(seekFrac(e)*v.duration);tip.style.left=(seekFrac(e)*100)+'%'}});
+seekEl.addEventListener('pointermove',e=>{if(seeking)seekTo(e);const tip=$('#ptip');if(isFinite(v.duration)){{const tt=seekFrac(e)*v.duration,ck=chapAt(tt);tip.textContent=ptime(tt)+(ck>=0&&S.chapters!==false?' · '+CHP[ck].title:'')}tip.style.left=(seekFrac(e)*100)+'%'}});
 ['pointerup','pointercancel'].forEach(n=>seekEl.addEventListener(n,()=>{seeking=false;seekEl.classList.remove('drag')}));
 /* click the picture: play/pause; double-click: sides skip 10s, middle toggles fullscreen */
 let clickT=0,plSuppress=0;
@@ -2488,6 +2532,58 @@ async function sbFetch(id){
 }
 /* segments that apply to the media now loaded; ones marked on a differently-edited upload are left out */
 const sbActive=()=>{if(!S.sb)return[];const cats=sbCats(),d=v.duration;return SB.segs.filter(s=>cats.includes(s.cat)&&!(s.dur&&isFinite(d)&&Math.abs(s.dur-d)>5))};
+
+/* ---------- chapters (from the description's timestamp list) ---------- */
+let CHP=[],chapIdx=-1;
+function parseChapters(desc){
+  const out=[];
+  const T=(h,m,s)=>(+h||0)*3600+(+m)*60+(+s);
+  String(desc||'').split(/\r?\n/).forEach(line=>{
+    let m=line.match(/^\s*(?:[-•*▶►→]\s*|\d{1,2}[.)]\s+)?[\[(]?(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[\])]?\s*[-–—:|·]*\s*(.+?)\s*$/),tm,ti;
+    if(m){if(+m[3]>59||(m[1]&&+m[2]>59))return;tm=T(m[1],m[2],m[3]);ti=m[4]}
+    else{m=line.match(/^\s*(.+?)\s*[-–—:|]?\s*[\[(]?(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[\])]?\s*$/);if(!m||+m[4]>59||(m[2]&&+m[3]>59))return;tm=T(m[2],m[3],m[4]);ti=m[1]}
+    ti=ti.replace(/\s+/g,' ').slice(0,80);if(ti)out.push({t:tm,title:ti});
+  });
+  if(out.length<3||out[0].t>5)return[];
+  out[0].t=0;
+  for(let k=1;k<out.length;k++)if(out[k].t<=out[k-1].t+4)return[];
+  return out;
+}
+function chapDraw(){
+  const bar=$('#pseek');bar.querySelectorAll('.chm').forEach(e=>e.remove());
+  const box=$('#chaps');
+  if(!CHP.length||S.chapters===false){box.classList.add('hide');$('#pchn').textContent='';return}
+  const d=v.duration;
+  if(isFinite(d)&&d>0)CHP.forEach((c,k)=>{if(!k||c.t>=d)return;const m=document.createElement('div');m.className='chm';m.style.left=(c.t/d*100)+'%';bar.insertBefore(m,$('#pknob'))});
+  $('#chlist').innerHTML=CHP.map((c,k)=>`<a href="#" class="ts" data-t="${c.t}" data-k="${k}"><b>${ptime(c.t)}</b><span>${esc(c.title)}</span></a>`).join('');
+  box.classList.remove('hide');chapIdx=-1;chapNow();
+}
+const chapAt=t=>{let k=-1;for(let j=0;j<CHP.length&&CHP[j].t<=t+.25;j++)k=j;return k};
+function chapNow(){
+  if(!CHP.length||S.chapters===false)return;
+  const k=chapAt(v.currentTime||0);if(k===chapIdx)return;chapIdx=k;
+  $('#pchn').textContent=k>=0?CHP[k].title:'';
+  document.querySelectorAll('#chlist a').forEach((a,j)=>a.classList.toggle('on',j===k));
+}
+function chapJump(dir){
+  if(!CHP.length||S.chapters===false)return false;
+  const t=v.currentTime||0,k=chapAt(t);let tgt;
+  if(dir>0)tgt=CHP[k+1];else tgt=(t-CHP[Math.max(k,0)].t>3)?CHP[Math.max(k,0)]:CHP[k-1]||CHP[0];
+  if(!tgt)return true;v.currentTime=tgt.t;ptToast(tgt.title);return true;
+}
+async function chapLoad(item,s){
+  CHP=[];chapDraw();if(S.chapters===false||!item)return;
+  let d=(s&&s.desc)||item._desc||'';
+  if(!d&&S.builtin!==false){try{const r=await jget(api('desc',{id:item.id}),15000);d=(r&&r.desc)||'';if(cur&&cur.id===item.id&&d)cur._desc=d}catch(e){}}
+  if(!cur||cur.id!==item.id)return;
+  CHP=parseChapters(d);chapDraw();
+}
+['durationchange','loadedmetadata'].forEach(n=>v.addEventListener(n,chapDraw));
+v.addEventListener('timeupdate',chapNow);v.addEventListener('seeked',chapNow);
+$('#s_chap').checked=S.chapters!==false;
+$('#s_chap').onchange=e=>{S.chapters=e.target.checked;saveS();if(S.chapters===false){CHP=[];chapDraw()}else if(cur)chapLoad(cur,cur._s)};
+$('#ni_reset').onclick=()=>{NI.clear();saveNI();niMsg();ptToast('Hidden videos will show up again.')};
+niMsg();
 function sbDraw(){
   const bar=$('#pseek'),d=v.duration;bar.querySelectorAll('.sbm').forEach(e=>e.remove());
   if(!isFinite(d)||d<=0)return;
