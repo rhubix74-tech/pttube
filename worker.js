@@ -5,6 +5,7 @@
 //   /api/search?q=...&type=channel   -> [{t:'c',id,title,handle,subs,avatar,desc}]  (find channels)
 //   /api/channel?id=UC..|h=@handle&tab=home|videos|shorts|live|playlists|posts|search[&p=][&sp=][&q=][&c=]
 //                                     -> {id,tab,channel?,tabs?,sp?,items,next,sorts}  (channel viewer)
+//   /api/search?q=...&type=playlist   -> [{t:'p',id,title,author,count,thumb}]
 //   /api/playlist?id=PL..[&c=]        -> {id,title,items,next}
 //   /api/search?q=...&type=trend      -> most-viewed videos from the past week for q (long form only)
 //   /api/trending?geo=US              -> {topics:[{t,traffic}],geo}  (Google Trends trending searches; YouTube retired its own Trending page)
@@ -109,6 +110,7 @@ async function search(q, type) {
       .map((i) => ({ ...i, thumb: `https://i.ytimg.com/vi/${i.id}/mqdefault.jpg` }));
   }
   if (type === 'channel') return parseItems(await innertube('search', { query: q, params: 'EgIQAg%3D%3D' }, WEB)).items.filter((i) => i.t === 'c').slice(0, 30);
+  if (type === 'playlist') return parseItems(await innertube('search', { query: q, params: 'EgIQAw%3D%3D' }, WEB)).items.filter((i) => i.t === 'p' && !/^RD/.test(i.id)).slice(0, 30);
   // Unfiltered search: videos, channels and a shorts shelf together. Playlists/posts are dropped.
   const d = await innertube('search', { query: q }, WEB);
   const out = []; let chans = 0;
