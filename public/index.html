@@ -473,6 +473,11 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
 #screen.idle{cursor:none}
 #pl button{font:inherit;color:inherit;text-shadow:none!important;filter:none;min-height:0;letter-spacing:0}
 .legacy-player #pl{display:none}
+#pseek .sbm{position:absolute;height:4px;min-width:2px;background:#00d400;pointer-events:none}
+#pseek:hover .sbm,#pseek.drag .sbm{height:6px}
+#sbnote{position:absolute;right:12px;bottom:90px;z-index:20;display:flex;gap:10px;align-items:center;background:#000d;color:#fff;font-size:13px;padding:8px 12px;border-radius:8px}
+#sbnote[hidden],#sbcats[hidden]{display:none}
+#sbcats{margin-left:24px}
 #pl .py{background:var(--py)!important;color:#111!important;border:0!important;border-radius:50%;width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;cursor:pointer;flex:none;box-shadow:0 1px 6px #0008}
 #pl .py.sm{width:34px;height:34px;font-size:12px;letter-spacing:-.02em}
 #pl .py:hover{filter:brightness(1.1)!important;transform:scale(1.06)}#pl .py:active{transform:scale(.95)}
@@ -904,6 +909,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
     <div id="stage" class="hide">
       <div id="screen"><video id="v" playsinline referrerpolicy="no-referrer"></video>
         <div id="disc"><img id="art" alt=""></div>
+        <div id="sbnote" role="status" hidden><span id="sbtxt"></span><button id="sbundo" type="button">Undo</button></div>
         <div id="pl" class="pl pl-show">
           <div id="pcc"></div><div id="pspin"></div><div id="p2x">2× speed</div><div id="pflash"></div>
           <button id="pbig" class="py" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
@@ -928,7 +934,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
         <div class="row">
           <button id="bmode">Switch to music</button>
           <select id="spd" title="Speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select>
-          <select id="qual" title="Quality"><option value="1080">1080p</option><option value="720" selected>720p</option><option value="480">480p</option><option value="360">360p</option></select>
+          <!-- quality menu hidden until higher resolutions can be played; remove "hidden" to restore --><select id="qual" title="Quality" hidden><option value="1080">1080p</option><option value="720" selected>720p</option><option value="480">480p</option><option value="360">360p</option></select>
           <button id="bloop">Loop</button><button id="bauto" title="When the queue ends, play the first suggestion">Autoplay</button><button id="bpip" title="Picture-in-picture (I)">PiP</button><button id="btheater" title="Theater mode (W)">Theater</button><button id="bcopy" title="Copy video link">Copy link</button><button id="bdesc" title="Show the video description">Description</button><button id="bcmt" title="Show comments (view only)">Comments</button><button id="bmp3" title="Download audio">Get MP3</button><button id="bmp4" title="Download video">Get MP4</button>
           <button id="bfav">Save</button><button id="bsub" type="button">Subscribe</button><button id="bdl" type="button" title="Keep a copy in this browser so it plays without a connection">Save offline</button>
           <button id="bprev">Prev</button><button id="bnext">Next</button>
@@ -971,6 +977,19 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <label class="chk"><input type="checkbox" id="s_legacy"> Use the browser's default video player (legacy)</label>
   <select id="s_theme"><option value="dark">Dark (default)</option><option value="dark-depth">Dark: Depth</option><option value="light">Light (default)</option><option value="light-depth">Light: Depth</option><option value="midnight">Midnight</option><option value="paper">Paper</option><option value="sakura">Sakura</option><option value="terminal">Terminal</option><option value="dusk">Dusk</option><option value="cruiser">Cruiser</option><option value="synthwave">Synthwave</option><option value="ocean">Ocean</option><option value="nord">Nord</option><option value="forest">Forest</option><option value="amber">Amber CRT</option><option value="crimson">Crimson</option><option value="leather">Leather</option><option value="woody">Woody</option><option value="oled">OLED Black</option><option value="wii">Wii Channels</option><option value="nes">NES Console</option><option value="gameboy">Game Boy</option><option value="luna">Luna Hills</option><option value="aero">Aero Glass</option><option value="towers">Blue Towers</option><option value="swirl">Dreamcast Swirl</option><option value="c64">C64 Blue</option><option value="platinum">Platinum</option><option value="arcade">Arcade Carpet</option><option value="xbox">Xbox 2001</option><option value="jolly">Frutiger Jolly</option><option value="eclipse">Eclipse</option><option value="ironman">Iron Man</option><option value="parappa">PaRappa Pop</option><option value="spidey">Spider-Man</option><option value="astro">Astro Bot</option><option value="mario">Super Mario</option><option value="ps1">PlayStation 1994</option><option value="action">Action Movie</option><option value="pencil">Paper and Pencil<option value="gamecube">GameCube Indigo<option value="n64">N64 Primary<option value="snes">Super Famicom Grey<option value="genesis">Mega Drive Night<option value="xmb">Cross Media Wave<option value="x360">Blades Dashboard<option value="win95">Teal Desktop 95<option value="sys7">Monochrome Desktop<option value="amiga">Workbench Blue<option value="tron">Grid Legacy<option value="replicant">Neon Rain City<option value="lcars">Starship Console<option value="pokedex">Pocket Monster Dex<option value="hyrule">Hyrule Parchment<option value="blocks">Blocky Overworld<option value="halo">Ring World<option value="pipboy">Vault Terminal<option value="aperture">Test Chamber<option value="sonic">Green Hill Zone<option value="persona">Phantom Calling Card</option></select>
   <div class="row" style="margin-top:8px"><button type="button" id="s_fs">Fullscreen</button></div><small id="s_fsmsg"></small>
+  <label>SponsorSkip</label>
+  <label class="chk"><input type="checkbox" id="s_sb"> Skip sponsor segments automatically</label>
+  <div id="sbcats" hidden>
+    <label class="chk"><input type="checkbox" data-sb="sponsor"> Sponsors (paid promotions)</label>
+    <label class="chk"><input type="checkbox" data-sb="selfpromo"> Self-promotion (merch, Patreon and so on)</label>
+    <label class="chk"><input type="checkbox" data-sb="interaction"> Reminders to like and subscribe</label>
+    <label class="chk"><input type="checkbox" data-sb="intro"> Intros and intermissions</label>
+    <label class="chk"><input type="checkbox" data-sb="outro"> End cards and credits</label>
+    <label class="chk"><input type="checkbox" data-sb="preview"> Previews and recaps</label>
+    <label class="chk"><input type="checkbox" data-sb="music_offtopic"> Non-music parts of music videos</label>
+    <label class="chk"><input type="checkbox" data-sb="filler"> Filler and tangents</label>
+  </div>
+  <small>Segments are marked by volunteers, so not every video has them. When this is on, PTTube asks SponsorBlock using only a short piece of a scrambled (hashed) video ID. Uses SponsorBlock data from <a href="https://sponsor.ajay.app/" target="_blank" rel="noopener">https://sponsor.ajay.app/</a> (CC BY-NC-SA 4.0). Shorts view is not affected.</small>
   <label>Reliability</label>
   <small id="r_status">Checking the built-in server…</small>
   <label class="chk"><input type="checkbox" id="r_cache"> Keep recent results, and show them if the servers are down</label>
@@ -981,7 +1000,7 @@ h2,h3,.cb p{text-shadow:var(--glow,none)}
   <label class="chk"><input type="checkbox" id="r_auto"> Save every video I watch offline automatically</label>
   <label class="chk">Keep at most <input type="number" id="r_autocap" min="1" max="500" style="width:84px"> auto-saved videos (the oldest go first; videos you saved yourself are never removed)</label>
   <label class="chk">Skip videos longer than <input type="number" id="r_automax" min="0" max="600" style="width:84px"> minutes (0 = no limit)</label>
-  <small id="r_automsg">Saves a copy to this browser once a video has been playing for a few seconds. Uses extra data and storage, and follows the quality and music/video mode you are using.</small>
+  <small id="r_automsg">Saves a copy to this browser once a video has been playing for a few seconds. Uses extra data and storage, and follows the music/video mode you are using.</small>
   <div class="row"><button type="button" id="r_test">Test connection now</button><button type="button" id="r_clear">Clear saved results</button><button type="button" id="r_reset">Reset server memory</button></div>
   <small id="r_msg">Saved results stay in this browser only. Offline video copies are separate and always play.</small>
   <label>Library backup</label>
@@ -2243,7 +2262,7 @@ document.addEventListener('click',e=>{
 function lockCompat(){const c=$('#s_compat').checked;['#s_builtin','#s_fb','#s_pot'].forEach(i=>$(i).disabled=c);if(c){$('#s_builtin').checked=false;$('#s_fb').checked=true;$('#s_pot').checked=false}}
 function openSet(){
   if(S.edu.on&&S.edu.pin){const p=prompt('Enter the filter PIN to open settings');if(p!==S.edu.pin)return}
-  $('#s_theme').value=S.theme;$('#s_legacy').checked=!!S.legacy;const e=S.edu;
+  $('#s_theme').value=S.theme;$('#s_legacy').checked=!!S.legacy;sbForm();const e=S.edu;
   $('#e_on').checked=e.on;$('#e_shorts').checked=e.shorts;$('#e_only').checked=e.only;
   $('#e_block').value=e.block;$('#e_allow').value=e.allow;$('#e_max').value=e.max;$('#e_pin').value=e.pin;
   $('#s_piped').value=S.piped.join('\n');$('#s_inv').value=S.inv.join('\n');$('#s_custom').value=S.custom;$('#s_server').value=S.server;$('#s_token').value=S.token;$('#s_fb').checked=S.fallback;$('#s_pot').checked=S.pot!==false;$('#s_shview').checked=S.shortsView!==false;$('#s_builtin').checked=S.builtin!==false;$('#s_compat').checked=!!S.compat;lockCompat();ptRelUI();$('#s_blankmsg').textContent='';
@@ -2262,7 +2281,7 @@ $('#s_compat').onchange=lockCompat;$('#bset').onclick=openSet;$('#compatx').oncl
 $('#s_theme').onchange=e=>{document.documentElement.dataset.theme=e.target.value};
 $('#s_save').onclick=()=>{
   const before0={builtin:S.builtin,fallback:S.fallback,pot:S.pot};
-  S.theme=$('#s_theme').value;S.legacy=$('#s_legacy').checked;applyPlayer();
+  S.theme=$('#s_theme').value;S.legacy=$('#s_legacy').checked;applyPlayer();sbSave();
   S.edu={on:$('#e_on').checked,shorts:$('#e_shorts').checked,only:$('#e_only').checked,block:$('#e_block').value,allow:$('#e_allow').value,max:+$('#e_max').value||0,pin:$('#e_pin').value};
   const L=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
   S.piped=L('#s_piped');S.inv=L('#s_inv');S.custom=$('#s_custom').value.trim();S.server=$('#s_server').value.trim();S.token=$('#s_token').value;S.fallback=$('#s_fb').checked;S.pot=$('#s_pot').checked;S.shortsView=$('#s_shview').checked;S.builtin=$('#s_builtin').checked;
@@ -2272,7 +2291,7 @@ $('#s_save').onclick=()=>{
   if(!wantC&&S.compat){const p=S.compatPrev||{};S.builtin=p.builtin!==false;S.fallback=p.fallback!==false;S.pot=p.pot!==false;S.compatPrev=null}
   if(wantC){S.builtin=false;S.fallback=true;S.pot=false}
   S.compat=wantC;compatHidden=false;
-  saveS();applyTheme();$('#dlg').close();if(results.length)renderGrid(results,$('#gt').textContent);
+  saveS();sbSync();applyTheme();$('#dlg').close();if(results.length)renderGrid(results,$('#gt').textContent);
 };
 $('#dlg').addEventListener('close',applyTheme);
 $('#s_resetint').onclick=()=>{INT={};try{localStorage.removeItem('pt_int')}catch(e){}$('#s_resetint').textContent='Shorts interests reset ✓'};
@@ -2408,6 +2427,69 @@ addEventListener('blur',()=>{if(sp){clearTimeout(sp.t);if(sp.held)speed2(false);
 let tHold=0;
 plEl.addEventListener('pointerdown',e=>{if(e.target!==plEl||e.pointerType==='mouse')return;clearTimeout(tHold);tHold=setTimeout(()=>{if(!v.paused){speed2(true);plSuppress=Date.now()+1e9}},450)});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>plEl.addEventListener(n,()=>{clearTimeout(tHold);if(hold.on&&!sp){speed2(false);plSuppress=Date.now()}}));
+/* ---- SponsorSkip: skips segments from SponsorBlock (sponsor.ajay.app) ---- */
+const SB_NAMES={sponsor:'sponsor',selfpromo:'self-promotion',interaction:'subscribe reminder',intro:'intro',outro:'end cards',preview:'preview',music_offtopic:'non-music part',filler:'filler'};
+const SB={id:'',segs:[],ignore:new Set(),cache:new Map(),undo:null,timer:0};
+const sbCats=()=>Array.isArray(S.sbCats)?S.sbCats:['sponsor'];
+function sbForm(){$('#s_sb').checked=!!S.sb;$('#sbcats').hidden=!S.sb;document.querySelectorAll('[data-sb]').forEach(c=>c.checked=sbCats().includes(c.dataset.sb))}
+function sbSave(){S.sb=$('#s_sb').checked;S.sbCats=[...document.querySelectorAll('[data-sb]')].filter(c=>c.checked).map(c=>c.dataset.sb)}
+$('#s_sb').onchange=e=>{$('#sbcats').hidden=!e.target.checked};
+async function sbFetch(id){
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const p=hash.slice(0,4),urls=[];
+  if(S.builtin!==false)urls.push(api('sponsor',{p}));
+  urls.push('https://sponsor.ajay.app/api/skipSegments/'+p+'?actionType=skip&'+Object.keys(SB_NAMES).map(c=>'category='+c).join('&'));
+  let err;
+  for(const url of urls){
+    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);
+    try{
+      const r=await fetch(url,{signal:ac.signal,referrerPolicy:'no-referrer'});
+      if(r.status===404&&url.startsWith('https://sponsor.ajay.app/'))return[]; // nothing marked for this prefix
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      const hit=(await r.json()).find(x=>x.videoID===id);
+      return((hit&&hit.segments)||[]).filter(s=>s.actionType==='skip'&&SB_NAMES[s.category]&&Array.isArray(s.segment)&&s.segment[1]>s.segment[0])
+        .map(s=>({a:+s.segment[0],b:+s.segment[1],cat:s.category,uuid:s.UUID,dur:+s.videoDuration||0})).sort((x,y)=>x.a-y.a);
+    }catch(e){err=e}finally{clearTimeout(t)}
+  }
+  throw err;
+}
+/* segments that apply to the media now loaded; ones marked on a differently-edited upload are left out */
+const sbActive=()=>{if(!S.sb)return[];const cats=sbCats(),d=v.duration;return SB.segs.filter(s=>cats.includes(s.cat)&&!(s.dur&&isFinite(d)&&Math.abs(s.dur-d)>5))};
+function sbDraw(){
+  const bar=$('#pseek'),d=v.duration;bar.querySelectorAll('.sbm').forEach(e=>e.remove());
+  if(!isFinite(d)||d<=0)return;
+  for(const s of sbActive()){if(s.a>=d)continue;const m=document.createElement('div');m.className='sbm';m.title=SB_NAMES[s.cat];
+    m.style.left=(s.a/d*100)+'%';m.style.width=((Math.min(s.b,d)-s.a)/d*100)+'%';bar.insertBefore(m,$('#pknob'))}
+}
+function sbHide(){clearTimeout(SB.timer);$('#sbnote').hidden=true;SB.undo=null}
+async function sbSync(){
+  const id=SB.id;SB.segs=[];sbDraw();
+  if(!S.sb||!VID.test(id))return;
+  try{
+    let segs=SB.cache.get(id);
+    if(!segs){segs=await sbFetch(id);SB.cache.set(id,segs)}
+    if(SB.id!==id)return;
+    SB.segs=segs;sbDraw();sbCheck();
+  }catch(e){plog('sponsorskip','segments did not load',false,0,conciseError(e))}
+}
+function sbCheck(){
+  if(!S.sb||v.paused||v.seeking||seeking||!SB.segs.length)return;
+  const t=v.currentTime,list=sbActive().filter(s=>!SB.ignore.has(s.uuid));
+  const first=list.find(s=>t>=s.a&&t<s.b-.3);if(!first)return;
+  let end=first.b;for(const s of list)if(s.a<=end+.2&&s.b>end)end=s.b; // join back-to-back segments
+  const hit=list.filter(s=>s.a<end&&s.b>first.a);
+  if(isFinite(v.duration))end=Math.min(end,v.duration);
+  v.currentTime=end;
+  sbHide();SB.undo={from:t,uuids:hit.map(s=>s.uuid)};
+  $('#sbtxt').textContent='Skipped '+SB_NAMES[first.cat];$('#sbnote').hidden=false;
+  SB.timer=setTimeout(sbHide,6000);
+}
+$('#sbundo').onclick=e=>{e.stopPropagation();const u=SB.undo;if(!u)return;u.uuids.forEach(x=>SB.ignore.add(x));v.currentTime=u.from;v.play().catch(()=>{});sbHide()};
+v.addEventListener('loadstart',()=>{const id=(cur&&cur.id)||'';if(id!==SB.id){SB.id=id;SB.ignore.clear();sbHide();sbSync()}});
+v.addEventListener('emptied',()=>{if(!v.getAttribute('src')){SB.id='';SB.segs=[];sbHide();sbDraw()}});
+v.addEventListener('durationchange',sbDraw);
+['timeupdate','playing','seeked'].forEach(n=>v.addEventListener(n,sbCheck));
+
 /* ---- subtitles: loaded as WebVTT, drawn by PTTube over the picture (the browser draws them in legacy mode) ---- */
 const subs={list:[],on:-1,els:[],urls:[],id:''};
 const toVtt=t=>{t=String(t||'').replace(/^\uFEFF/,'');if(/^\s*WEBVTT/.test(t))return t;
